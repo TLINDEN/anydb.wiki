@@ -1,0 +1,2980 @@
+
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+		<title>app: Go Coverage Report</title>
+		<style>
+			body {
+				background: black;
+				color: rgb(80, 80, 80);
+			}
+			body, pre, #legend span {
+				font-family: Menlo, monospace;
+				font-weight: bold;
+			}
+			#topbar {
+				background: black;
+				position: fixed;
+				top: 0; left: 0; right: 0;
+				height: 42px;
+				border-bottom: 1px solid rgb(80, 80, 80);
+			}
+			#content {
+				margin-top: 50px;
+			}
+			#nav, #legend {
+				float: left;
+				margin-left: 10px;
+			}
+			#legend {
+				margin-top: 12px;
+			}
+			#nav {
+				margin-top: 10px;
+			}
+			#legend span {
+				margin: 0 5px;
+			}
+			.cov0 { color: rgb(192, 0, 0) }
+.cov1 { color: rgb(128, 128, 128) }
+.cov2 { color: rgb(116, 140, 131) }
+.cov3 { color: rgb(104, 152, 134) }
+.cov4 { color: rgb(92, 164, 137) }
+.cov5 { color: rgb(80, 176, 140) }
+.cov6 { color: rgb(68, 188, 143) }
+.cov7 { color: rgb(56, 200, 146) }
+.cov8 { color: rgb(44, 212, 149) }
+.cov9 { color: rgb(32, 224, 152) }
+.cov10 { color: rgb(20, 236, 155) }
+
+		</style>
+	</head>
+	<body>
+		<div id="topbar">
+			<div id="nav">
+				<select id="files">
+				
+				<option value="file0">github.com/tlinden/anydb/app/attr.go (53.2%)</option>
+				
+				<option value="file1">github.com/tlinden/anydb/app/crypto.go (72.2%)</option>
+				
+				<option value="file2">github.com/tlinden/anydb/app/db.go (71.0%)</option>
+				
+				<option value="file3">github.com/tlinden/anydb/app/dbentry.pb.go (33.3%)</option>
+				
+				<option value="file4">github.com/tlinden/anydb/app/generic.go (0.0%)</option>
+				
+				<option value="file5">github.com/tlinden/anydb/app/io.go (60.0%)</option>
+				
+				<option value="file6">github.com/tlinden/anydb/cfg/config.go (16.7%)</option>
+				
+				<option value="file7">github.com/tlinden/anydb/cmd/crud.go (86.5%)</option>
+				
+				<option value="file8">github.com/tlinden/anydb/cmd/extra.go (30.5%)</option>
+				
+				<option value="file9">github.com/tlinden/anydb/cmd/root.go (67.2%)</option>
+				
+				<option value="file10">github.com/tlinden/anydb/common/io.go (60.0%)</option>
+				
+				<option value="file11">github.com/tlinden/anydb/common/logger.go (0.0%)</option>
+				
+				<option value="file12">github.com/tlinden/anydb/main.go (30.4%)</option>
+				
+				<option value="file13">github.com/tlinden/anydb/output/export.go (75.0%)</option>
+				
+				<option value="file14">github.com/tlinden/anydb/output/list.go (50.0%)</option>
+				
+				<option value="file15">github.com/tlinden/anydb/output/single.go (49.1%)</option>
+				
+				<option value="file16">github.com/tlinden/anydb/rest/handlers.go (0.0%)</option>
+				
+				<option value="file17">github.com/tlinden/anydb/rest/serve.go (0.0%)</option>
+				
+				</select>
+			</div>
+			<div id="legend">
+				<span>not tracked</span>
+			
+				<span class="cov0">not covered</span>
+				<span class="cov8">covered</span>
+			
+			</div>
+		</div>
+		<div id="content">
+		
+		<pre class="file" id="file0" style="display: none">/*
+Copyright © 2024 Thomas von Dein
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program. If not, see &lt;http://www.gnu.org/licenses/&gt;.
+*/
+package app
+
+import (
+        "fmt"
+        "io"
+        "os"
+        "strings"
+        "unicode/utf8"
+)
+
+type DbAttr struct {
+        Key       string
+        Preview   string
+        Val       []byte
+        Args      []string
+        Tags      []string
+        File      string
+        Encrypted bool
+        Binary    bool
+
+        // conf flags, needed for incoming rest requests
+        Fulltext bool
+}
+
+// check if value  is to be read  from a file or  stdin, setup preview
+// text according to flags, lowercase key
+func (attr *DbAttr) ParseKV() error <span class="cov8" title="1">{
+        attr.Key = strings.ToLower(attr.Args[0])
+
+        switch len(attr.Args) </span>{
+        case 1:<span class="cov8" title="1">
+                // 1 arg = key + read from file or stdin
+                if attr.File == "" </span><span class="cov0" title="0">{
+                        attr.File = "-"
+                }</span>
+        case 2:<span class="cov8" title="1">
+                attr.Val = []byte(attr.Args[1])
+
+                if attr.Args[1] == "-" </span><span class="cov0" title="0">{
+                        attr.File = "-"
+                }</span>
+        }
+
+        <span class="cov8" title="1">if attr.File != "" </span><span class="cov8" title="1">{
+                if err := attr.GetFileValue(); err != nil </span><span class="cov0" title="0">{
+                        return err
+                }</span>
+        }
+
+        <span class="cov8" title="1">switch </span>{
+        case attr.Binary:<span class="cov8" title="1">
+                attr.Preview = "&lt;binary-content&gt;"</span>
+        case attr.Encrypted:<span class="cov0" title="0">
+                attr.Preview = "&lt;encrypted-content&gt;"</span>
+        default:<span class="cov8" title="1">
+                if len(attr.Val) &gt; MaxValueWidth </span><span class="cov0" title="0">{
+                        attr.Preview = string(attr.Val)[0:MaxValueWidth] + "..."
+
+                        if strings.Contains(attr.Preview, "\n") </span><span class="cov0" title="0">{
+                                parts := strings.Split(attr.Preview, "\n")
+                                if len(parts) &gt; 0 </span><span class="cov0" title="0">{
+                                        attr.Preview = parts[0]
+                                }</span>
+                        }
+                } else<span class="cov8" title="1"> {
+                        attr.Preview = string(attr.Val)
+                }</span>
+        }
+
+        <span class="cov8" title="1">return nil</span>
+}
+
+func (attr *DbAttr) GetFileValue() error <span class="cov8" title="1">{
+        var fd io.Reader
+
+        if attr.File == "-" </span><span class="cov0" title="0">{
+                stat, _ := os.Stdin.Stat()
+                if (stat.Mode() &amp; os.ModeCharDevice) == 0 </span><span class="cov0" title="0">{
+                        fd = os.Stdin
+                }</span>
+        } else<span class="cov8" title="1"> {
+                filehandle, err := os.OpenFile(attr.File, os.O_RDONLY, 0600)
+                if err != nil </span><span class="cov0" title="0">{
+                        return fmt.Errorf("failed to open file %s: %w", attr.File, err)
+                }</span>
+
+                <span class="cov8" title="1">fd = filehandle</span>
+        }
+
+        <span class="cov8" title="1">if fd != nil </span><span class="cov8" title="1">{
+                // read from file or stdin pipe
+                data, err := io.ReadAll(fd)
+                if err != nil </span><span class="cov0" title="0">{
+                        return fmt.Errorf("failed to read from pipe: %w", err)
+                }</span>
+
+                // poor man's text file test
+                <span class="cov8" title="1">attr.Val = data
+
+                if utf8.ValidString(string(data)) </span><span class="cov8" title="1">{
+                        attr.Binary = false
+                }</span> else<span class="cov8" title="1"> {
+                        attr.Binary = true
+                }</span>
+        } else<span class="cov0" title="0"> {
+                // read from console stdin
+                var input string
+                var data string
+
+                for </span><span class="cov0" title="0">{
+                        _, err := fmt.Scanln(&amp;input)
+                        if err != nil </span><span class="cov0" title="0">{
+                                break</span>
+                        }
+                        <span class="cov0" title="0">data += input + "\n"</span>
+                }
+
+                <span class="cov0" title="0">attr.Val = []byte(data)</span>
+        }
+
+        <span class="cov8" title="1">return nil</span>
+}
+</pre>
+		
+		<pre class="file" id="file1" style="display: none">/*
+Copyright © 2024 Thomas von Dein
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program. If not, see &lt;http://www.gnu.org/licenses/&gt;.
+*/
+package app
+
+import (
+        "crypto/rand"
+        "errors"
+        "fmt"
+        "log/slog"
+        "os"
+        "syscall"
+
+        "golang.org/x/crypto/argon2"
+        "golang.org/x/crypto/chacha20poly1305"
+        "golang.org/x/term"
+)
+
+const (
+        ArgonMem      uint32 = 64 * 1024
+        ArgonIter     uint32 = 5
+        ArgonParallel uint8  = 2
+        ArgonSaltLen  int    = 16
+        ArgonKeyLen   uint32 = 32
+        B64SaltLen    int    = 16 //22
+)
+
+type Key struct {
+        Salt []byte
+        Key  []byte
+}
+
+// called from interactive thread, hides  input and returns clear text
+// password
+func AskForPassword() ([]byte, error) <span class="cov0" title="0">{
+        fmt.Fprint(os.Stderr, "Password: ")
+        pass, err := term.ReadPassword(int(syscall.Stdin))
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, fmt.Errorf("failed to read password: %w", err)
+        }</span>
+
+        <span class="cov0" title="0">fmt.Fprintln(os.Stderr)
+
+        return pass, nil</span>
+}
+
+// We're  using the  Argon2id  key derivation  algorithm  to derive  a
+// secure  key from  the given  password. This  is important,  because
+// users might  use unsecure  passwords. The resulting  encrypted data
+// might of course easily be decrypted  using brute force methods if a
+// weak password  was used, but  that would  cost, because of  the key
+// derivation. It does several rounds  of hash calculations which take
+// a considerable  amount of cpu  time. For  our legal user  that's no
+// problem because it's being executed  only once, but an attacker has
+// to do it in a forever loop, which will take a lot of time.
+func DeriveKey(password []byte, salt []byte) (*Key, error) <span class="cov8" title="1">{
+        if salt == nil </span><span class="cov8" title="1">{
+                // none given, new password
+                newsalt, err := GetRandom(ArgonSaltLen, ArgonSaltLen)
+                if err != nil </span><span class="cov0" title="0">{
+                        return nil, err
+                }</span>
+
+                <span class="cov8" title="1">salt = newsalt</span>
+        }
+
+        <span class="cov8" title="1">hash := argon2.IDKey(
+                []byte(password), salt,
+                ArgonIter,
+                ArgonMem,
+                ArgonParallel,
+                ArgonKeyLen,
+        )
+
+        key := &amp;Key{Key: hash, Salt: salt}
+
+        slog.Debug("derived key", "key", string(key.Key), "salt", string(key.Salt))
+
+        return key, nil</span>
+}
+
+// Retrieve a random chunk of given size
+func GetRandom(size int, capacity int) ([]byte, error) <span class="cov8" title="1">{
+        buf := make([]byte, size, capacity)
+        _, err := rand.Read(buf)
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, fmt.Errorf("failed to retrieve random bytes: %w", err)
+        }</span>
+
+        <span class="cov8" title="1">return buf, nil</span>
+}
+
+// Encrypt clear  text given in  attr using ChaCha20  and auhtenticate
+// using the mac Poly1305. The cipher text will be put into attr, thus
+// modifying it.
+//
+// The cipher text consists of:
+// password-salt) + (12 byte nonce + ciphertext + 16 byte mac)
+func Encrypt(pass []byte, attr *DbAttr) error <span class="cov8" title="1">{
+        key, err := DeriveKey(pass, nil)
+        if err != nil </span><span class="cov0" title="0">{
+                return err
+        }</span>
+
+        <span class="cov8" title="1">aead, err := chacha20poly1305.New(key.Key)
+        if err != nil </span><span class="cov0" title="0">{
+                return fmt.Errorf("failed to create AEAD cipher: %w", err)
+        }</span>
+
+        <span class="cov8" title="1">total := aead.NonceSize() + len(attr.Val) + aead.Overhead()
+
+        nonce, err := GetRandom(aead.NonceSize(), total)
+        if err != nil </span><span class="cov0" title="0">{
+                return err
+        }</span>
+
+        <span class="cov8" title="1">cipher := aead.Seal(nonce, nonce, attr.Val, nil)
+
+        attr.Val = key.Salt
+        attr.Val = append(attr.Val, cipher...)
+
+        attr.Encrypted = true
+        attr.Preview = "&lt;encrypted-content&gt;"
+
+        slog.Debug("encrypted attr", "salt", string(key.Salt), "cipher", string(attr.Val))
+
+        return nil</span>
+}
+
+// Do the reverse
+func Decrypt(pass []byte, cipherb []byte) ([]byte, error) <span class="cov8" title="1">{
+        if len(cipherb) &lt; B64SaltLen </span><span class="cov0" title="0">{
+                return nil, fmt.Errorf("encrypted cipher block too small")
+        }</span>
+
+        <span class="cov8" title="1">key, err := DeriveKey(pass, cipherb[0:B64SaltLen])
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, err
+        }</span>
+
+        <span class="cov8" title="1">cipher := cipherb[B64SaltLen:]
+
+        aead, err := chacha20poly1305.New(key.Key)
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, fmt.Errorf("failed to create AEAD cipher: %w", err)
+        }</span>
+
+        <span class="cov8" title="1">if len(cipher) &lt; aead.NonceSize() </span><span class="cov0" title="0">{
+                return nil, errors.New("ciphertext too short")
+        }</span>
+
+        <span class="cov8" title="1">nonce, ciphertext := cipher[:aead.NonceSize()], cipher[aead.NonceSize():]
+
+        clear, err := aead.Open(nil, nonce, ciphertext, nil)
+        if err != nil </span><span class="cov8" title="1">{
+                return nil, err
+        }</span>
+
+        <span class="cov8" title="1">slog.Debug("decrypted attr", "salt", string(key.Salt), "clear", string(clear))
+
+        return clear, err</span>
+}
+</pre>
+		
+		<pre class="file" id="file2" style="display: none">/*
+Copyright © 2024 Thomas von Dein
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program. If not, see &lt;http://www.gnu.org/licenses/&gt;.
+*/
+package app
+
+import (
+        "encoding/json"
+        "errors"
+        "fmt"
+        "log"
+        "log/slog"
+        "os"
+        "path/filepath"
+        "regexp"
+        "strings"
+        "time"
+
+        common "github.com/tlinden/anydb/common"
+
+        bolt "go.etcd.io/bbolt"
+        "google.golang.org/protobuf/proto"
+        timestamppb "google.golang.org/protobuf/types/known/timestamppb"
+)
+
+const MaxValueWidth int = 60
+
+type DB struct {
+        Debug  bool
+        Dbfile string
+        Bucket string
+        DB     *bolt.DB
+}
+
+type BucketInfo struct {
+        Name     string
+        Keys     int
+        Size     int
+        Sequence uint64
+        Stats    bolt.BucketStats
+}
+
+type DbInfo struct {
+        Buckets []BucketInfo
+        Path    string
+}
+
+type DbEntries []*DbEntry
+
+type DbTag struct {
+        Keys []string `json:"key"`
+}
+
+func (entry *DbEntry) Taglist() string <span class="cov0" title="0">{
+        return strings.Join(entry.Tags, ",")
+}</span>
+
+const BucketData string = "data"
+
+func GetDbFile(file string) string <span class="cov8" title="1">{
+        if file != "" </span><span class="cov8" title="1">{
+                return file
+        }</span>
+
+        <span class="cov8" title="1">file = os.Getenv("ANYDB_DB")
+        if file != "" </span><span class="cov0" title="0">{
+                return file
+        }</span>
+
+        <span class="cov8" title="1">home, err := os.UserHomeDir()
+        if err != nil </span><span class="cov0" title="0">{
+                panic(err)</span>
+        }
+
+        <span class="cov8" title="1">return filepath.Join(home, ".config", "anydb", "default.db")</span>
+}
+
+func New(file string, bucket string, debug bool) (*DB, error) <span class="cov8" title="1">{
+        return &amp;DB{Debug: debug, Dbfile: file, Bucket: bucket}, nil
+}</span>
+
+func (db *DB) Open() error <span class="cov8" title="1">{
+        slog.Debug("opening DB", "dbfile", db.Dbfile)
+
+        if _, err := os.Stat(filepath.Dir(db.Dbfile)); os.IsNotExist(err) </span><span class="cov0" title="0">{
+                if err := os.MkdirAll(filepath.Dir(db.Dbfile), 0700); err != nil </span><span class="cov0" title="0">{
+                        return err
+                }</span>
+        }
+
+        <span class="cov8" title="1">var opts *bolt.Options
+
+        if db.Debug </span><span class="cov0" title="0">{
+                log := common.Slogger{Logger: slog.Default()}
+                opts = &amp;bolt.Options{Logger: log}
+        }</span>
+
+        <span class="cov8" title="1">b, err := bolt.Open(db.Dbfile, 0600, opts)
+        if err != nil </span><span class="cov0" title="0">{
+                return fmt.Errorf("failed to open DB %s: %w", db.Dbfile, err)
+        }</span>
+
+        <span class="cov8" title="1">db.DB = b
+        return nil</span>
+}
+
+func (db *DB) Close() <span class="cov8" title="1">{
+        if err := db.DB.Close(); err != nil </span><span class="cov0" title="0">{
+                log.Fatal(err)
+        }</span>
+}
+
+func (db *DB) List(attr *DbAttr, fulltext bool) (DbEntries, error) <span class="cov8" title="1">{
+        if err := db.Open(); err != nil </span><span class="cov0" title="0">{
+                return nil, err
+        }</span>
+        <span class="cov8" title="1">defer db.Close()
+
+        var entries DbEntries
+        var filter *regexp.Regexp
+
+        if len(attr.Args) &gt; 0 </span><span class="cov8" title="1">{
+                // via cli
+                filter = regexp.MustCompile(attr.Args[0])
+        }</span>
+
+        <span class="cov8" title="1">if len(attr.Key) &gt; 0 </span><span class="cov0" title="0">{
+                // via api
+                filter = regexp.MustCompile(attr.Key)
+        }</span>
+
+        <span class="cov8" title="1">err := db.DB.View(func(tx *bolt.Tx) error </span><span class="cov8" title="1">{
+                root := tx.Bucket([]byte(db.Bucket))
+                if root == nil </span><span class="cov0" title="0">{
+                        return nil
+                }</span>
+
+                <span class="cov8" title="1">slog.Debug("opened root bucket", "root", root)
+
+                bucket := root.Bucket([]byte("meta"))
+                if bucket == nil </span><span class="cov0" title="0">{
+                        return nil
+                }</span>
+
+                <span class="cov8" title="1">slog.Debug("opened buckets", "root", root, "data", bucket)
+
+                databucket := root.Bucket([]byte("data"))
+                if databucket == nil </span><span class="cov0" title="0">{
+                        return fmt.Errorf("failed to retrieve data sub bucket")
+                }</span>
+
+                <span class="cov8" title="1">err := bucket.ForEach(func(key, pbentry []byte) error </span><span class="cov8" title="1">{
+                        var entry DbEntry
+                        if err := proto.Unmarshal(pbentry, &amp;entry); err != nil </span><span class="cov0" title="0">{
+                                return fmt.Errorf("failed to unmarshal from protobuf: %w", err)
+                        }</span>
+
+                        <span class="cov8" title="1">if fulltext </span><span class="cov8" title="1">{
+                                // avoid crash due to access fault
+                                value := databucket.Get([]byte(entry.Key)) // empty is ok
+                                vc := make([]byte, len(value))
+                                copy(vc, value)
+                                entry.Value = string(vc)
+                        }</span>
+
+                        <span class="cov8" title="1">var include bool
+
+                        switch </span>{
+                        case filter != nil:<span class="cov8" title="1">
+                                if filter.MatchString(entry.Key) ||
+                                        filter.MatchString(strings.Join(entry.Tags, " ")) </span><span class="cov8" title="1">{
+                                        include = true
+                                }</span>
+
+                                <span class="cov8" title="1">if !entry.Binary &amp;&amp; !include &amp;&amp; fulltext </span><span class="cov8" title="1">{
+                                        if filter.MatchString(string(entry.Value)) </span><span class="cov8" title="1">{
+                                                include = true
+                                        }</span>
+                                }
+                        case len(attr.Tags) &gt; 0:<span class="cov8" title="1">
+                                for _, search := range attr.Tags </span><span class="cov8" title="1">{
+                                        for _, tag := range entry.Tags </span><span class="cov8" title="1">{
+                                                if tag == search </span><span class="cov8" title="1">{
+                                                        include = true
+                                                        break</span>
+                                                }
+                                        }
+
+                                        <span class="cov8" title="1">if include </span><span class="cov8" title="1">{
+                                                break</span>
+                                        }
+                                }
+                        default:<span class="cov8" title="1">
+                                include = true</span>
+                        }
+
+                        <span class="cov8" title="1">if include </span><span class="cov8" title="1">{
+                                entries = append(entries, &amp;entry)
+                        }</span>
+
+                        <span class="cov8" title="1">return nil</span>
+                })
+
+                <span class="cov8" title="1">return err</span>
+        })
+
+        <span class="cov8" title="1">return entries, err</span>
+}
+
+func (db *DB) Set(attr *DbAttr) error <span class="cov8" title="1">{
+        if err := db.Open(); err != nil </span><span class="cov0" title="0">{
+                return err
+        }</span>
+        <span class="cov8" title="1">defer db.Close()
+
+        entry := DbEntry{
+                Key:       attr.Key,
+                Binary:    attr.Binary,
+                Tags:      attr.Tags,
+                Encrypted: attr.Encrypted,
+                Created:   timestamppb.Now(),
+                Size:      uint64(len(attr.Val)),
+                Preview:   attr.Preview,
+        }
+
+        // check if the  entry already exists and if yes,  check if it has
+        // any  tags. if so,  we initialize  our update struct  with these
+        // tags unless it has new tags configured.
+        slog.Debug("+++ GET")
+        oldentry, err := db.txGet(attr)
+        if err != nil </span><span class="cov8" title="1">{
+                if !strings.Contains(err.Error(), "no such key") </span><span class="cov0" title="0">{
+                        return err
+                }</span>
+        }
+
+        <span class="cov8" title="1">if oldentry != nil </span><span class="cov8" title="1">{
+                if len(oldentry.Tags) &gt; 0 &amp;&amp; len(entry.Tags) == 0 </span><span class="cov0" title="0">{
+                        // initialize update entry with tags from old entry
+                        entry.Tags = oldentry.Tags
+                }</span>
+        }
+
+        <span class="cov8" title="1">slog.Debug("+++ MARSHAL")
+        // marshall our data
+        pbentry, err := proto.Marshal(&amp;entry)
+        if err != nil </span><span class="cov0" title="0">{
+                return fmt.Errorf("failed to marshall protobuf: %w", err)
+        }</span>
+
+        <span class="cov8" title="1">slog.Debug("+++ UPDATE")
+        err = db.DB.Update(func(tx *bolt.Tx) error </span><span class="cov8" title="1">{
+                // create root bucket
+                root, err := tx.CreateBucketIfNotExists([]byte(db.Bucket))
+                if err != nil </span><span class="cov0" title="0">{
+                        return fmt.Errorf("failed to create DB bucket: %w", err)
+                }</span>
+
+                // create meta bucket
+                <span class="cov8" title="1">bucket, err := root.CreateBucketIfNotExists([]byte("meta"))
+                if err != nil </span><span class="cov0" title="0">{
+                        return fmt.Errorf("failed to create DB meta sub bucket: %w", err)
+                }</span>
+
+                <span class="cov8" title="1">slog.Debug("opened/created buckets", "root", root, "data", bucket)
+
+                // write meta data
+                err = bucket.Put([]byte(entry.Key), []byte(pbentry))
+                if err != nil </span><span class="cov0" title="0">{
+                        return fmt.Errorf("failed to insert data: %w", err)
+                }</span>
+
+                // create data bucket
+                <span class="cov8" title="1">databucket, err := root.CreateBucketIfNotExists([]byte("data"))
+                if err != nil </span><span class="cov0" title="0">{
+                        return fmt.Errorf("failed to create DB data sub bucket: %w", err)
+                }</span>
+
+                // write value
+                <span class="cov8" title="1">err = databucket.Put([]byte(entry.Key), attr.Val)
+                if err != nil </span><span class="cov0" title="0">{
+                        return fmt.Errorf("failed to insert data: %w", err)
+                }</span>
+
+                <span class="cov8" title="1">return nil</span>
+        })
+
+        <span class="cov8" title="1">if err != nil </span><span class="cov0" title="0">{
+                return err
+        }</span>
+
+        <span class="cov8" title="1">return nil</span>
+}
+
+// internal DB getter, assumes db.DB has already been
+// opened successfully. Do NOT call this w/o valid
+// DB handle!
+func (db *DB) txGet(attr *DbAttr) (*DbEntry, error) <span class="cov8" title="1">{
+        entry := DbEntry{}
+
+        err := db.DB.View(func(tx *bolt.Tx) error </span><span class="cov8" title="1">{
+                // root bucket
+                root := tx.Bucket([]byte(db.Bucket))
+                if root == nil </span><span class="cov8" title="1">{
+                        return nil
+                }</span>
+
+                // get meta sub bucket
+                <span class="cov8" title="1">bucket := root.Bucket([]byte("meta"))
+                if bucket == nil </span><span class="cov0" title="0">{
+                        return nil
+                }</span>
+
+                <span class="cov8" title="1">slog.Debug("opened buckets", "root", root, "data", bucket)
+
+                // retrieve meta data
+                pbentry := bucket.Get([]byte(attr.Key))
+                if pbentry == nil </span><span class="cov8" title="1">{
+                        return fmt.Errorf("no such key: %s", attr.Key)
+                }</span>
+
+                // put into struct
+                <span class="cov8" title="1">if err := proto.Unmarshal(pbentry, &amp;entry); err != nil </span><span class="cov0" title="0">{
+                        return fmt.Errorf("failed to unmarshal from protobuf: %w", err)
+                }</span>
+
+                // get data sub bucket
+                <span class="cov8" title="1">databucket := root.Bucket([]byte("data"))
+                if databucket == nil </span><span class="cov0" title="0">{
+                        return fmt.Errorf("failed to retrieve data sub bucket")
+                }</span>
+
+                // retrieve actual data value
+                <span class="cov8" title="1">value := databucket.Get([]byte(attr.Key))
+                if len(value) == 0 </span><span class="cov0" title="0">{
+                        return fmt.Errorf("no such key: %s", attr.Key)
+                }</span>
+
+                // we  need to make a  copy of it, otherwise  we'll get an
+                // "unexpected fault address" error
+                <span class="cov8" title="1">vc := make([]byte, len(value))
+                copy(vc, value)
+
+                entry.Value = string(vc)
+
+                return nil</span>
+        })
+
+        <span class="cov8" title="1">if err != nil </span><span class="cov8" title="1">{
+                return nil, err
+        }</span>
+
+        <span class="cov8" title="1">return &amp;entry, nil</span>
+}
+
+func (db *DB) Get(attr *DbAttr) (*DbEntry, error) <span class="cov8" title="1">{
+        if err := db.Open(); err != nil </span><span class="cov0" title="0">{
+                return nil, err
+        }</span>
+        <span class="cov8" title="1">defer db.Close()
+
+        entry, err := db.txGet(attr)
+
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, fmt.Errorf("failed to read from DB: %w", err)
+        }</span>
+
+        <span class="cov8" title="1">return entry, nil</span>
+}
+
+func (db *DB) Del(attr *DbAttr) error <span class="cov8" title="1">{
+        if err := db.Open(); err != nil </span><span class="cov0" title="0">{
+                return err
+        }</span>
+        <span class="cov8" title="1">defer db.Close()
+
+        err := db.DB.Update(func(tx *bolt.Tx) error </span><span class="cov8" title="1">{
+                // root bucket
+                root := tx.Bucket([]byte(db.Bucket))
+                if root == nil </span><span class="cov0" title="0">{
+                        return nil
+                }</span>
+
+                // get data sub bucket
+                <span class="cov8" title="1">bucket := root.Bucket([]byte("meta"))
+                if bucket == nil </span><span class="cov0" title="0">{
+                        return nil
+                }</span>
+
+                <span class="cov8" title="1">slog.Debug("opened buckets", "data", bucket)
+
+                return bucket.Delete([]byte(attr.Key))</span>
+        })
+
+        <span class="cov8" title="1">return err</span>
+}
+
+func (db *DB) Import(attr *DbAttr) (string, error) <span class="cov8" title="1">{
+        // open json file into attr.Val
+        if err := attr.GetFileValue(); err != nil </span><span class="cov0" title="0">{
+                return "", err
+        }</span>
+
+        <span class="cov8" title="1">if len(attr.Val) == 0 </span><span class="cov0" title="0">{
+                return "", errors.New("empty json file")
+        }</span>
+
+        <span class="cov8" title="1">var entries DbEntries
+        now := time.Now()
+        newfile := db.Dbfile + now.Format("-02.01.2006T03:04.05")
+
+        if err := json.Unmarshal([]byte(attr.Val), &amp;entries); err != nil </span><span class="cov0" title="0">{
+                return "", cleanError(newfile, fmt.Errorf("failed to unmarshal json: %w", err))
+        }</span>
+
+        <span class="cov8" title="1">if fileExists(db.Dbfile) </span><span class="cov0" title="0">{
+                // backup the old file
+                err := os.Rename(db.Dbfile, newfile)
+                if err != nil </span><span class="cov0" title="0">{
+                        return "", fmt.Errorf("failed to rename file %s to %s: %w", db.Dbfile, newfile, err)
+                }</span>
+
+        }
+
+        // should now be a new db file
+        <span class="cov8" title="1">if err := db.Open(); err != nil </span><span class="cov0" title="0">{
+                return "", cleanError(newfile, err)
+        }</span>
+        <span class="cov8" title="1">defer db.Close()
+
+        err := db.DB.Update(func(tx *bolt.Tx) error </span><span class="cov8" title="1">{
+                // create root bucket
+                root, err := tx.CreateBucketIfNotExists([]byte(db.Bucket))
+                if err != nil </span><span class="cov0" title="0">{
+                        return fmt.Errorf("failed to create DB bucket: %w", err)
+                }</span>
+
+                // create meta bucket
+                <span class="cov8" title="1">bucket, err := root.CreateBucketIfNotExists([]byte("meta"))
+                if err != nil </span><span class="cov0" title="0">{
+                        return fmt.Errorf("failed to create DB meta sub bucket: %w", err)
+                }</span>
+
+                <span class="cov8" title="1">slog.Debug("opened buckets", "root", root, "data", bucket)
+
+                for _, entry := range entries </span><span class="cov8" title="1">{
+                        pbentry, err := proto.Marshal(entry)
+                        if err != nil </span><span class="cov0" title="0">{
+                                return fmt.Errorf("failed to marshall protobuf: %w", err)
+                        }</span>
+
+                        // write meta data
+                        <span class="cov8" title="1">err = bucket.Put([]byte(entry.Key), []byte(pbentry))
+                        if err != nil </span><span class="cov0" title="0">{
+                                return fmt.Errorf("failed to insert data into DB: %w", err)
+                        }</span>
+
+                        // create data bucket
+                        <span class="cov8" title="1">databucket, err := root.CreateBucketIfNotExists([]byte("data"))
+                        if err != nil </span><span class="cov0" title="0">{
+                                return fmt.Errorf("failed to create DB data sub bucket: %w", err)
+                        }</span>
+
+                        // write value
+                        <span class="cov8" title="1">err = databucket.Put([]byte(entry.Key), []byte(entry.Value))
+                        if err != nil </span><span class="cov0" title="0">{
+                                return fmt.Errorf("failed to insert data: %w", err)
+                        }</span>
+                }
+
+                <span class="cov8" title="1">return nil</span>
+        })
+
+        <span class="cov8" title="1">if err != nil </span><span class="cov0" title="0">{
+                return "", cleanError(newfile, err)
+        }</span>
+
+        <span class="cov8" title="1">return fmt.Sprintf("backed up database file to %s\nimported %d database entries\n",
+                newfile, len(entries)), nil</span>
+}
+
+func (db *DB) Info() (*DbInfo, error) <span class="cov0" title="0">{
+        if err := db.Open(); err != nil </span><span class="cov0" title="0">{
+                return nil, err
+        }</span>
+        <span class="cov0" title="0">defer db.Close()
+
+        info := &amp;DbInfo{Path: db.Dbfile}
+
+        err := db.DB.View(func(tx *bolt.Tx) error </span><span class="cov0" title="0">{
+                err := tx.ForEach(func(name []byte, bucket *bolt.Bucket) error </span><span class="cov0" title="0">{
+                        stats := bucket.Stats()
+
+                        binfo := BucketInfo{
+                                Name:     string(name),
+                                Sequence: bucket.Sequence(),
+                                Keys:     stats.KeyN,
+                                Stats:    bucket.Stats(),
+                        }
+
+                        err := bucket.ForEach(func(key, entry []byte) error </span><span class="cov0" title="0">{
+                                binfo.Size += len(entry) + len(key)
+
+                                return nil
+                        }</span>)
+                        <span class="cov0" title="0">if err != nil </span><span class="cov0" title="0">{
+                                return fmt.Errorf("failed to read keys: %w", err)
+                        }</span>
+
+                        <span class="cov0" title="0">info.Buckets = append(info.Buckets, binfo)
+                        return nil</span>
+
+                })
+
+                <span class="cov0" title="0">if err != nil </span><span class="cov0" title="0">{
+                        return fmt.Errorf("failed to read from DB: %w", err)
+                }</span>
+
+                <span class="cov0" title="0">return nil</span>
+
+        })
+
+        <span class="cov0" title="0">return info, err</span>
+}
+
+func (db *DB) Getall(attr *DbAttr) (DbEntries, error) <span class="cov8" title="1">{
+        if err := db.Open(); err != nil </span><span class="cov0" title="0">{
+                return nil, err
+        }</span>
+        <span class="cov8" title="1">defer db.Close()
+
+        var entries DbEntries
+
+        err := db.DB.View(func(tx *bolt.Tx) error </span><span class="cov8" title="1">{
+                // root bucket
+                root := tx.Bucket([]byte(db.Bucket))
+                if root == nil </span><span class="cov0" title="0">{
+                        return nil
+                }</span>
+
+                // get meta sub bucket
+                <span class="cov8" title="1">bucket := root.Bucket([]byte("meta"))
+                if bucket == nil </span><span class="cov0" title="0">{
+                        return nil
+                }</span>
+
+                // get data sub bucket
+                <span class="cov8" title="1">databucket := root.Bucket([]byte("data"))
+                if databucket == nil </span><span class="cov0" title="0">{
+                        return fmt.Errorf("failed to retrieve data sub bucket")
+                }</span>
+
+                <span class="cov8" title="1">slog.Debug("opened buckets", "root", root, "data", bucket)
+
+                // iterate over all db entries in meta sub bucket
+                err := bucket.ForEach(func(key, pbentry []byte) error </span><span class="cov8" title="1">{
+                        var entry DbEntry
+                        if err := proto.Unmarshal(pbentry, &amp;entry); err != nil </span><span class="cov0" title="0">{
+                                return fmt.Errorf("failed to unmarshal from protobuf: %w", err)
+                        }</span>
+
+                        // retrieve the value from the data sub bucket
+                        <span class="cov8" title="1">value := databucket.Get([]byte(entry.Key))
+
+                        // we  need to make a  copy of it, otherwise  we'll get an
+                        // "unexpected fault address" error
+                        vc := make([]byte, len(value))
+                        copy(vc, value)
+
+                        entry.Value = string(vc)
+                        entries = append(entries, &amp;entry)
+
+                        return nil</span>
+                })
+
+                <span class="cov8" title="1">return err</span>
+        })
+        <span class="cov8" title="1">return entries, err</span>
+}
+</pre>
+		
+		<pre class="file" id="file3" style="display: none">// -*-c++-*-
+
+// Code generated by protoc-gen-go. DO NOT EDIT.
+// versions:
+//         protoc-gen-go v1.36.5
+//         protoc        v4.24.4
+// source: app/dbentry.proto
+
+package app
+
+import (
+        protoreflect "google.golang.org/protobuf/reflect/protoreflect"
+        protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+        timestamppb "google.golang.org/protobuf/types/known/timestamppb"
+        reflect "reflect"
+        sync "sync"
+        unsafe "unsafe"
+)
+
+const (
+        // Verify that this generated code is sufficiently up-to-date.
+        _ = protoimpl.EnforceVersion(20 - protoimpl.MinVersion)
+        // Verify that runtime/protoimpl is sufficiently up-to-date.
+        _ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
+)
+
+type DbEntry struct {
+        state         protoimpl.MessageState `protogen:"open.v1"`
+        Id            string                 `protobuf:"bytes,1,opt,name=Id,proto3" json:"Id,omitempty"`
+        Key           string                 `protobuf:"bytes,2,opt,name=Key,proto3" json:"Key,omitempty"`
+        Preview       string                 `protobuf:"bytes,3,opt,name=Preview,proto3" json:"Preview,omitempty"`
+        Tags          []string               `protobuf:"bytes,4,rep,name=Tags,proto3" json:"Tags,omitempty"`
+        Created       *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=Created,proto3" json:"Created,omitempty"`
+        Size          uint64                 `protobuf:"varint,6,opt,name=Size,proto3" json:"Size,omitempty"`
+        Encrypted     bool                   `protobuf:"varint,7,opt,name=Encrypted,proto3" json:"Encrypted,omitempty"`
+        Binary        bool                   `protobuf:"varint,8,opt,name=Binary,proto3" json:"Binary,omitempty"`
+        Value         string                 `protobuf:"bytes,9,opt,name=Value,proto3" json:"Value,omitempty"`
+        unknownFields protoimpl.UnknownFields
+        sizeCache     protoimpl.SizeCache
+}
+
+func (x *DbEntry) Reset() <span class="cov8" title="1">{
+        *x = DbEntry{}
+        mi := &amp;file_app_dbentry_proto_msgTypes[0]
+        ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+        ms.StoreMessageInfo(mi)
+}</span>
+
+func (x *DbEntry) String() string <span class="cov0" title="0">{
+        return protoimpl.X.MessageStringOf(x)
+}</span>
+
+func (*DbEntry) ProtoMessage() {<span class="cov0" title="0">}</span>
+
+func (x *DbEntry) ProtoReflect() protoreflect.Message <span class="cov8" title="1">{
+        mi := &amp;file_app_dbentry_proto_msgTypes[0]
+        if x != nil </span><span class="cov8" title="1">{
+                ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+                if ms.LoadMessageInfo() == nil </span><span class="cov8" title="1">{
+                        ms.StoreMessageInfo(mi)
+                }</span>
+                <span class="cov8" title="1">return ms</span>
+        }
+        <span class="cov0" title="0">return mi.MessageOf(x)</span>
+}
+
+// Deprecated: Use DbEntry.ProtoReflect.Descriptor instead.
+func (*DbEntry) Descriptor() ([]byte, []int) <span class="cov0" title="0">{
+        return file_app_dbentry_proto_rawDescGZIP(), []int{0}
+}</span>
+
+func (x *DbEntry) GetId() string <span class="cov0" title="0">{
+        if x != nil </span><span class="cov0" title="0">{
+                return x.Id
+        }</span>
+        <span class="cov0" title="0">return ""</span>
+}
+
+func (x *DbEntry) GetKey() string <span class="cov0" title="0">{
+        if x != nil </span><span class="cov0" title="0">{
+                return x.Key
+        }</span>
+        <span class="cov0" title="0">return ""</span>
+}
+
+func (x *DbEntry) GetPreview() string <span class="cov0" title="0">{
+        if x != nil </span><span class="cov0" title="0">{
+                return x.Preview
+        }</span>
+        <span class="cov0" title="0">return ""</span>
+}
+
+func (x *DbEntry) GetTags() []string <span class="cov0" title="0">{
+        if x != nil </span><span class="cov0" title="0">{
+                return x.Tags
+        }</span>
+        <span class="cov0" title="0">return nil</span>
+}
+
+func (x *DbEntry) GetCreated() *timestamppb.Timestamp <span class="cov0" title="0">{
+        if x != nil </span><span class="cov0" title="0">{
+                return x.Created
+        }</span>
+        <span class="cov0" title="0">return nil</span>
+}
+
+func (x *DbEntry) GetSize() uint64 <span class="cov0" title="0">{
+        if x != nil </span><span class="cov0" title="0">{
+                return x.Size
+        }</span>
+        <span class="cov0" title="0">return 0</span>
+}
+
+func (x *DbEntry) GetEncrypted() bool <span class="cov0" title="0">{
+        if x != nil </span><span class="cov0" title="0">{
+                return x.Encrypted
+        }</span>
+        <span class="cov0" title="0">return false</span>
+}
+
+func (x *DbEntry) GetBinary() bool <span class="cov0" title="0">{
+        if x != nil </span><span class="cov0" title="0">{
+                return x.Binary
+        }</span>
+        <span class="cov0" title="0">return false</span>
+}
+
+func (x *DbEntry) GetValue() string <span class="cov0" title="0">{
+        if x != nil </span><span class="cov0" title="0">{
+                return x.Value
+        }</span>
+        <span class="cov0" title="0">return ""</span>
+}
+
+var File_app_dbentry_proto protoreflect.FileDescriptor
+
+var file_app_dbentry_proto_rawDesc = string([]byte{
+        0x0a, 0x11, 0x61, 0x70, 0x70, 0x2f, 0x64, 0x62, 0x65, 0x6e, 0x74, 0x72, 0x79, 0x2e, 0x70, 0x72,
+        0x6f, 0x74, 0x6f, 0x12, 0x03, 0x61, 0x70, 0x70, 0x1a, 0x1f, 0x67, 0x6f, 0x6f, 0x67, 0x6c, 0x65,
+        0x2f, 0x70, 0x72, 0x6f, 0x74, 0x6f, 0x62, 0x75, 0x66, 0x2f, 0x74, 0x69, 0x6d, 0x65, 0x73, 0x74,
+        0x61, 0x6d, 0x70, 0x2e, 0x70, 0x72, 0x6f, 0x74, 0x6f, 0x22, 0xef, 0x01, 0x0a, 0x07, 0x44, 0x62,
+        0x45, 0x6e, 0x74, 0x72, 0x79, 0x12, 0x0e, 0x0a, 0x02, 0x49, 0x64, 0x18, 0x01, 0x20, 0x01, 0x28,
+        0x09, 0x52, 0x02, 0x49, 0x64, 0x12, 0x10, 0x0a, 0x03, 0x4b, 0x65, 0x79, 0x18, 0x02, 0x20, 0x01,
+        0x28, 0x09, 0x52, 0x03, 0x4b, 0x65, 0x79, 0x12, 0x18, 0x0a, 0x07, 0x50, 0x72, 0x65, 0x76, 0x69,
+        0x65, 0x77, 0x18, 0x03, 0x20, 0x01, 0x28, 0x09, 0x52, 0x07, 0x50, 0x72, 0x65, 0x76, 0x69, 0x65,
+        0x77, 0x12, 0x12, 0x0a, 0x04, 0x54, 0x61, 0x67, 0x73, 0x18, 0x04, 0x20, 0x03, 0x28, 0x09, 0x52,
+        0x04, 0x54, 0x61, 0x67, 0x73, 0x12, 0x34, 0x0a, 0x07, 0x43, 0x72, 0x65, 0x61, 0x74, 0x65, 0x64,
+        0x18, 0x05, 0x20, 0x01, 0x28, 0x0b, 0x32, 0x1a, 0x2e, 0x67, 0x6f, 0x6f, 0x67, 0x6c, 0x65, 0x2e,
+        0x70, 0x72, 0x6f, 0x74, 0x6f, 0x62, 0x75, 0x66, 0x2e, 0x54, 0x69, 0x6d, 0x65, 0x73, 0x74, 0x61,
+        0x6d, 0x70, 0x52, 0x07, 0x43, 0x72, 0x65, 0x61, 0x74, 0x65, 0x64, 0x12, 0x12, 0x0a, 0x04, 0x53,
+        0x69, 0x7a, 0x65, 0x18, 0x06, 0x20, 0x01, 0x28, 0x04, 0x52, 0x04, 0x53, 0x69, 0x7a, 0x65, 0x12,
+        0x1c, 0x0a, 0x09, 0x45, 0x6e, 0x63, 0x72, 0x79, 0x70, 0x74, 0x65, 0x64, 0x18, 0x07, 0x20, 0x01,
+        0x28, 0x08, 0x52, 0x09, 0x45, 0x6e, 0x63, 0x72, 0x79, 0x70, 0x74, 0x65, 0x64, 0x12, 0x16, 0x0a,
+        0x06, 0x42, 0x69, 0x6e, 0x61, 0x72, 0x79, 0x18, 0x08, 0x20, 0x01, 0x28, 0x08, 0x52, 0x06, 0x42,
+        0x69, 0x6e, 0x61, 0x72, 0x79, 0x12, 0x14, 0x0a, 0x05, 0x56, 0x61, 0x6c, 0x75, 0x65, 0x18, 0x09,
+        0x20, 0x01, 0x28, 0x09, 0x52, 0x05, 0x56, 0x61, 0x6c, 0x75, 0x65, 0x42, 0x1e, 0x5a, 0x1c, 0x67,
+        0x69, 0x74, 0x68, 0x75, 0x62, 0x2e, 0x63, 0x6f, 0x6d, 0x2f, 0x74, 0x6c, 0x69, 0x6e, 0x64, 0x65,
+        0x6e, 0x2f, 0x61, 0x6e, 0x79, 0x64, 0x62, 0x2f, 0x61, 0x70, 0x70, 0x62, 0x06, 0x70, 0x72, 0x6f,
+        0x74, 0x6f, 0x33,
+})
+
+var (
+        file_app_dbentry_proto_rawDescOnce sync.Once
+        file_app_dbentry_proto_rawDescData []byte
+)
+
+func file_app_dbentry_proto_rawDescGZIP() []byte <span class="cov0" title="0">{
+        file_app_dbentry_proto_rawDescOnce.Do(func() </span><span class="cov0" title="0">{
+                file_app_dbentry_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_app_dbentry_proto_rawDesc), len(file_app_dbentry_proto_rawDesc)))
+        }</span>)
+        <span class="cov0" title="0">return file_app_dbentry_proto_rawDescData</span>
+}
+
+var file_app_dbentry_proto_msgTypes = make([]protoimpl.MessageInfo, 1)
+var file_app_dbentry_proto_goTypes = []any{
+        (*DbEntry)(nil),               // 0: app.DbEntry
+        (*timestamppb.Timestamp)(nil), // 1: google.protobuf.Timestamp
+}
+var file_app_dbentry_proto_depIdxs = []int32{
+        1, // 0: app.DbEntry.Created:type_name -&gt; google.protobuf.Timestamp
+        1, // [1:1] is the sub-list for method output_type
+        1, // [1:1] is the sub-list for method input_type
+        1, // [1:1] is the sub-list for extension type_name
+        1, // [1:1] is the sub-list for extension extendee
+        0, // [0:1] is the sub-list for field type_name
+}
+
+func init() <span class="cov8" title="1">{ file_app_dbentry_proto_init() }</span>
+func file_app_dbentry_proto_init() <span class="cov8" title="1">{
+        if File_app_dbentry_proto != nil </span><span class="cov0" title="0">{
+                return
+        }</span>
+        <span class="cov8" title="1">type x struct{}
+        out := protoimpl.TypeBuilder{
+                File: protoimpl.DescBuilder{
+                        GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
+                        RawDescriptor: unsafe.Slice(unsafe.StringData(file_app_dbentry_proto_rawDesc), len(file_app_dbentry_proto_rawDesc)),
+                        NumEnums:      0,
+                        NumMessages:   1,
+                        NumExtensions: 0,
+                        NumServices:   0,
+                },
+                GoTypes:           file_app_dbentry_proto_goTypes,
+                DependencyIndexes: file_app_dbentry_proto_depIdxs,
+                MessageInfos:      file_app_dbentry_proto_msgTypes,
+        }.Build()
+        File_app_dbentry_proto = out.File
+        file_app_dbentry_proto_goTypes = nil
+        file_app_dbentry_proto_depIdxs = nil</span>
+}
+</pre>
+		
+		<pre class="file" id="file4" style="display: none">/*
+Copyright © 2024 Thomas von Dein
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program. If not, see &lt;http://www.gnu.org/licenses/&gt;.
+*/
+package app
+
+// look if a key in a map exists, generic variant
+func Exists[K comparable, V any](m map[K]V, v K) bool <span class="cov0" title="0">{
+        if _, ok := m[v]; ok </span><span class="cov0" title="0">{
+                return true
+        }</span>
+
+        <span class="cov0" title="0">return false</span>
+}
+</pre>
+		
+		<pre class="file" id="file5" style="display: none">/*
+Copyright © 2024 Thomas von Dein
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program. If not, see &lt;http://www.gnu.org/licenses/&gt;.
+*/
+package app
+
+import "os"
+
+func cleanError(file string, err error) error <span class="cov0" title="0">{
+        // remove given [backup] file and forward the given error
+        return os.Remove(file)
+}</span>
+
+func fileExists(filename string) bool <span class="cov8" title="1">{
+        info, err := os.Stat(filename)
+
+        if err != nil </span><span class="cov8" title="1">{
+                // return false on any error
+                return false
+        }</span>
+
+        <span class="cov0" title="0">return !info.IsDir()</span>
+}
+</pre>
+		
+		<pre class="file" id="file6" style="display: none">/*
+Copyright © 2025 Thomas von Dein
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program. If not, see &lt;http://www.gnu.org/licenses/&gt;.
+*/
+package cfg
+
+import (
+        "fmt"
+        "io"
+        "os"
+
+        "github.com/pelletier/go-toml"
+        "github.com/tlinden/anydb/app"
+        "github.com/tlinden/anydb/common"
+)
+
+var Version string = "v0.2.6"
+
+type BucketConfig struct {
+        Encrypt bool
+}
+
+type Config struct {
+        Debug           bool
+        Dbfile          string
+        Dbbucket        string
+        Template        string
+        Mode            string // wide, table, yaml, json
+        NoHeaders       bool
+        NoHumanize      bool
+        Encrypt         bool // one entry
+        CaseInsensitive bool
+        Fulltext        bool
+        Listen          string
+        Buckets         map[string]BucketConfig // config file only
+
+        Tags []string // internal
+        DB   *app.DB  // internal
+        File string   // internal
+}
+
+func (conf *Config) GetConfig(files []string) error <span class="cov8" title="1">{
+        for _, file := range files </span><span class="cov8" title="1">{
+                if err := conf.ParseConfigFile(file); err != nil </span><span class="cov0" title="0">{
+                        return err
+                }</span>
+        }
+
+        <span class="cov8" title="1">return nil</span>
+}
+
+func (conf *Config) ParseConfigFile(file string) error <span class="cov8" title="1">{
+        if !common.FileExists(file) </span><span class="cov8" title="1">{
+                return nil
+        }</span>
+
+        <span class="cov0" title="0">fd, err := os.OpenFile(file, os.O_RDONLY, 0600)
+        if err != nil </span><span class="cov0" title="0">{
+                return fmt.Errorf("failed to open config file %s: %w", file, err)
+        }</span>
+
+        <span class="cov0" title="0">data, err := io.ReadAll(fd)
+        if err != nil </span><span class="cov0" title="0">{
+                return fmt.Errorf("failed to read from config file: %w", err)
+        }</span>
+
+        <span class="cov0" title="0">add := Config{}
+        err = toml.Unmarshal(data, &amp;add)
+        if err != nil </span><span class="cov0" title="0">{
+                return fmt.Errorf("failed to unmarshall toml: %w", err)
+        }</span>
+
+        // merge new values into existing config
+        <span class="cov0" title="0">switch </span>{
+        case add.Debug != conf.Debug:<span class="cov0" title="0">
+                conf.Debug = add.Debug</span>
+        case add.Dbfile != "":<span class="cov0" title="0">
+                conf.Dbfile = add.Dbfile</span>
+        case add.Dbbucket != "":<span class="cov0" title="0">
+                conf.Dbbucket = add.Dbbucket</span>
+        case add.Template != "":<span class="cov0" title="0">
+                conf.Template = add.Template</span>
+        case add.NoHeaders != conf.NoHeaders:<span class="cov0" title="0">
+                conf.NoHeaders = add.NoHeaders</span>
+        case add.NoHumanize != conf.NoHumanize:<span class="cov0" title="0">
+                conf.NoHumanize = add.NoHumanize</span>
+        case add.Encrypt != conf.Encrypt:<span class="cov0" title="0">
+                conf.Encrypt = add.Encrypt</span>
+        case add.Listen != "":<span class="cov0" title="0">
+                conf.Listen = add.Listen</span>
+        }
+
+        // only supported in config files
+        <span class="cov0" title="0">conf.Buckets = add.Buckets
+
+        // determine bucket encryption mode
+        for name, bucket := range conf.Buckets </span><span class="cov0" title="0">{
+                if name == conf.Dbbucket </span><span class="cov0" title="0">{
+                        conf.Encrypt = bucket.Encrypt
+                }</span>
+        }
+
+        <span class="cov0" title="0">return nil</span>
+}
+</pre>
+		
+		<pre class="file" id="file7" style="display: none">/*
+Copyright © 2024 Thomas von Dein
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program. If not, see &lt;http://www.gnu.org/licenses/&gt;.
+*/
+package cmd
+
+import (
+        "errors"
+        "os"
+        "strings"
+
+        "github.com/spf13/cobra"
+        "github.com/tlinden/anydb/app"
+        "github.com/tlinden/anydb/cfg"
+        "github.com/tlinden/anydb/output"
+)
+
+func Set(conf *cfg.Config) *cobra.Command <span class="cov8" title="1">{
+        var (
+                attr app.DbAttr
+        )
+
+        var cmd = &amp;cobra.Command{
+                Use:   "set &lt;key&gt; [&lt;value&gt; | -r &lt;file&gt;] [-t &lt;tag&gt;]",
+                Short: "Insert key/value pair",
+                Long:  `Insert key/value pair`,
+                RunE: func(cmd *cobra.Command, args []string) error </span><span class="cov8" title="1">{
+                        if len(args) == 0 </span><span class="cov0" title="0">{
+                                return errors.New("no key/value pair specified")
+                        }</span>
+
+                        // errors at this stage do not cause the usage to be shown
+                        <span class="cov8" title="1">cmd.SilenceUsage = true
+
+                        if len(args) &gt; 0 </span><span class="cov8" title="1">{
+                                attr.Args = args
+                        }</span>
+
+                        // turn comma list into slice, if needed
+                        <span class="cov8" title="1">if len(attr.Tags) == 1 &amp;&amp; strings.Contains(attr.Tags[0], ",") </span><span class="cov8" title="1">{
+                                attr.Tags = strings.Split(attr.Tags[0], ",")
+                        }</span>
+
+                        // check if value given as file or via stdin and fill attr accordingly
+                        <span class="cov8" title="1">if err := attr.ParseKV(); err != nil </span><span class="cov0" title="0">{
+                                return err
+                        }</span>
+
+                        // encrypt?
+                        <span class="cov8" title="1">if conf.Encrypt </span><span class="cov8" title="1">{
+                                pass, err := getPassword()
+                                if err != nil </span><span class="cov0" title="0">{
+                                        return err
+                                }</span>
+
+                                <span class="cov8" title="1">err = app.Encrypt(pass, &amp;attr)
+                                if err != nil </span><span class="cov0" title="0">{
+                                        return err
+                                }</span>
+                        }
+
+                        <span class="cov8" title="1">return conf.DB.Set(&amp;attr)</span>
+                },
+        }
+
+        <span class="cov8" title="1">cmd.PersistentFlags().BoolVarP(&amp;conf.Encrypt, "encrypt", "e", false, "encrypt value")
+        cmd.PersistentFlags().StringVarP(&amp;attr.File, "file", "r", "", "Filename or - for STDIN")
+        cmd.PersistentFlags().StringArrayVarP(&amp;attr.Tags, "tags", "t", nil, "tags, multiple allowed")
+
+        cmd.Aliases = append(cmd.Aliases, "add")
+        cmd.Aliases = append(cmd.Aliases, "s")
+        cmd.Aliases = append(cmd.Aliases, "+")
+
+        return cmd</span>
+}
+
+func Get(conf *cfg.Config) *cobra.Command <span class="cov8" title="1">{
+        var (
+                attr app.DbAttr
+        )
+
+        var cmd = &amp;cobra.Command{
+                Use:   "get  &lt;key&gt; [-o &lt;file&gt;] [-m &lt;mode&gt;] [-n -N] [-T &lt;tpl&gt;]",
+                Short: "Retrieve value for a key",
+                Long:  `Retrieve value for a key`,
+                RunE: func(cmd *cobra.Command, args []string) error </span><span class="cov8" title="1">{
+                        if len(args) == 0 </span><span class="cov0" title="0">{
+                                return errors.New("no key specified")
+                        }</span>
+
+                        // errors at this stage do not cause the usage to be shown
+                        <span class="cov8" title="1">cmd.SilenceUsage = true
+
+                        if len(args) &gt; 0 </span><span class="cov8" title="1">{
+                                attr.Key = args[0]
+                        }</span>
+
+                        <span class="cov8" title="1">entry, err := conf.DB.Get(&amp;attr)
+                        if err != nil </span><span class="cov0" title="0">{
+                                return err
+                        }</span>
+
+                        <span class="cov8" title="1">if entry.Encrypted </span><span class="cov8" title="1">{
+                                pass, err := getPassword()
+                                if err != nil </span><span class="cov0" title="0">{
+                                        return err
+                                }</span>
+
+                                <span class="cov8" title="1">clear, err := app.Decrypt(pass, []byte(entry.Value))
+                                if err != nil </span><span class="cov8" title="1">{
+                                        return err
+                                }</span>
+
+                                <span class="cov8" title="1">entry.Value = string(clear)
+                                entry.Size = uint64(len(entry.Value))
+                                entry.Encrypted = false</span>
+                        }
+
+                        <span class="cov8" title="1">return output.Print(os.Stdout, conf, &amp;attr, entry)</span>
+                },
+        }
+
+        <span class="cov8" title="1">cmd.PersistentFlags().StringVarP(&amp;attr.File, "output", "o", "", "output value to file (ignores -m)")
+        cmd.PersistentFlags().StringVarP(&amp;conf.Mode, "mode", "m", "", "output format (simple|wide|json|template) (default 'simple')")
+        cmd.PersistentFlags().BoolVarP(&amp;conf.NoHeaders, "no-headers", "n", false, "omit headers in tables")
+        cmd.PersistentFlags().BoolVarP(&amp;conf.NoHumanize, "no-human", "N", false, "do not translate to human readable values")
+        cmd.PersistentFlags().StringVarP(&amp;conf.Template, "template", "T", "", "go template for '-m template'")
+
+        cmd.Aliases = append(cmd.Aliases, "show")
+        cmd.Aliases = append(cmd.Aliases, "g")
+        cmd.Aliases = append(cmd.Aliases, ".")
+
+        return cmd</span>
+}
+
+func Del(conf *cfg.Config) *cobra.Command <span class="cov8" title="1">{
+        var (
+                attr app.DbAttr
+        )
+
+        var cmd = &amp;cobra.Command{
+                Use:   "del &lt;key&gt;",
+                Short: "Delete key",
+                Long:  `Delete key and value matching key`,
+                RunE: func(cmd *cobra.Command, args []string) error </span><span class="cov8" title="1">{
+                        if len(args) == 0 </span><span class="cov0" title="0">{
+                                return errors.New("no key specified")
+                        }</span>
+
+                        // errors at this stage do not cause the usage to be shown
+                        <span class="cov8" title="1">cmd.SilenceUsage = true
+
+                        if len(args) &gt; 0 </span><span class="cov8" title="1">{
+                                attr.Key = args[0]
+                        }</span>
+
+                        <span class="cov8" title="1">return conf.DB.Del(&amp;attr)</span>
+                },
+        }
+
+        <span class="cov8" title="1">cmd.Aliases = append(cmd.Aliases, "d")
+        cmd.Aliases = append(cmd.Aliases, "rm")
+
+        return cmd</span>
+}
+
+func List(conf *cfg.Config) *cobra.Command <span class="cov8" title="1">{
+        var (
+                attr app.DbAttr
+                wide bool
+        )
+
+        var cmd = &amp;cobra.Command{
+                Use:   "list  [&lt;filter-regex&gt; | -t &lt;tag&gt; ] [-m &lt;mode&gt;] [-nNis] [-T &lt;tpl&gt;]",
+                Short: "List database contents",
+                Long:  `List database contents`,
+                RunE: func(cmd *cobra.Command, args []string) error </span><span class="cov8" title="1">{
+                        // errors at this stage do not cause the usage to be shown
+                        cmd.SilenceUsage = true
+
+                        if len(args) &gt; 0 </span><span class="cov8" title="1">{
+                                if conf.CaseInsensitive </span><span class="cov8" title="1">{
+                                        attr.Args = []string{"(?i)" + args[0]}
+                                }</span> else<span class="cov8" title="1"> {
+                                        attr.Args = args
+                                }</span>
+                        }
+
+                        // turn comma list into slice, if needed
+                        <span class="cov8" title="1">if len(attr.Tags) == 1 &amp;&amp; strings.Contains(attr.Tags[0], ",") </span><span class="cov0" title="0">{
+                                attr.Tags = strings.Split(attr.Tags[0], ",")
+                        }</span>
+
+                        <span class="cov8" title="1">if wide </span><span class="cov8" title="1">{
+                                conf.Mode = "wide"
+                        }</span>
+
+                        <span class="cov8" title="1">entries, err := conf.DB.List(&amp;attr, conf.Fulltext)
+                        if err != nil </span><span class="cov0" title="0">{
+                                return err
+                        }</span>
+
+                        <span class="cov8" title="1">return output.List(os.Stdout, conf, entries)</span>
+                },
+        }
+
+        <span class="cov8" title="1">cmd.PersistentFlags().StringVarP(&amp;conf.Mode, "mode", "m", "", "output format (table|wide|json|template), wide is a verbose table. (default 'table')")
+        cmd.PersistentFlags().StringVarP(&amp;conf.Template, "template", "T", "", "go template for '-m template'")
+        cmd.PersistentFlags().BoolVarP(&amp;wide, "wide-output", "l", false, "output mode: wide")
+        cmd.PersistentFlags().BoolVarP(&amp;conf.NoHeaders, "no-headers", "n", false, "omit headers in tables")
+        cmd.PersistentFlags().BoolVarP(&amp;conf.NoHumanize, "no-human", "N", false, "do not translate to human readable values")
+        cmd.PersistentFlags().BoolVarP(&amp;conf.CaseInsensitive, "case-insensitive", "i", false, "filter case insensitive")
+        cmd.PersistentFlags().BoolVarP(&amp;conf.Fulltext, "search-fulltext", "s", false, "perform a full text search")
+        cmd.PersistentFlags().StringArrayVarP(&amp;attr.Tags, "tags", "t", nil, "tags, multiple allowed")
+
+        cmd.Aliases = append(cmd.Aliases, "ls")
+        cmd.Aliases = append(cmd.Aliases, "/")
+        cmd.Aliases = append(cmd.Aliases, "find")
+        cmd.Aliases = append(cmd.Aliases, "search")
+
+        return cmd</span>
+}
+
+func getPassword() ([]byte, error) <span class="cov8" title="1">{
+        var pass []byte
+
+        envpass := os.Getenv("ANYDB_PASSWORD")
+
+        if envpass == "" </span><span class="cov0" title="0">{
+                readpass, err := app.AskForPassword()
+                if err != nil </span><span class="cov0" title="0">{
+                        return nil, err
+                }</span>
+
+                <span class="cov0" title="0">pass = readpass</span>
+        } else<span class="cov8" title="1"> {
+                pass = []byte(envpass)
+        }</span>
+
+        <span class="cov8" title="1">return pass, nil</span>
+}
+</pre>
+		
+		<pre class="file" id="file8" style="display: none">/*
+Copyright © 2024 Thomas von Dein
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program. If not, see &lt;http://www.gnu.org/licenses/&gt;.
+*/
+package cmd
+
+import (
+        "bytes"
+        "errors"
+        "fmt"
+        "io"
+        "log"
+        "os"
+        "os/exec"
+
+        "github.com/spf13/cobra"
+        "github.com/tlinden/anydb/app"
+        "github.com/tlinden/anydb/cfg"
+        "github.com/tlinden/anydb/output"
+        "github.com/tlinden/anydb/rest"
+)
+
+func Export(conf *cfg.Config) *cobra.Command <span class="cov8" title="1">{
+        var (
+                attr app.DbAttr
+        )
+
+        var cmd = &amp;cobra.Command{
+                Use:   "export -o &lt;json filename&gt;",
+                Short: "Export database to json file",
+                Long:  `Export database to json file`,
+                RunE: func(cmd *cobra.Command, args []string) error </span><span class="cov8" title="1">{
+                        // errors at this stage do not cause the usage to be shown
+                        cmd.SilenceUsage = true
+
+                        conf.Mode = "json"
+
+                        entries, err := conf.DB.Getall(&amp;attr)
+                        if err != nil </span><span class="cov0" title="0">{
+                                return err
+                        }</span>
+
+                        <span class="cov8" title="1">return output.WriteJSON(&amp;attr, conf, entries)</span>
+                },
+        }
+
+        <span class="cov8" title="1">cmd.PersistentFlags().StringVarP(&amp;attr.File, "output-file", "o", "", "filename or - for STDIN")
+        if err := cmd.MarkPersistentFlagRequired("output-file"); err != nil </span><span class="cov0" title="0">{
+                panic(err)</span>
+        }
+
+        <span class="cov8" title="1">cmd.Aliases = append(cmd.Aliases, "dump")
+        cmd.Aliases = append(cmd.Aliases, "backup")
+
+        return cmd</span>
+}
+
+func Import(conf *cfg.Config) *cobra.Command <span class="cov8" title="1">{
+        var (
+                attr app.DbAttr
+        )
+
+        var cmd = &amp;cobra.Command{
+                Use:   "import -i &lt;json file&gt;",
+                Short: "Import database dump",
+                Long:  `Import database dump`,
+                RunE: func(cmd *cobra.Command, args []string) error </span><span class="cov8" title="1">{
+                        // errors at this stage do not cause the usage to be shown
+                        cmd.SilenceUsage = true
+
+                        out, err := conf.DB.Import(&amp;attr)
+                        if err != nil </span><span class="cov0" title="0">{
+                                return err
+                        }</span>
+
+                        <span class="cov8" title="1">fmt.Print(out)
+                        return nil</span>
+                },
+        }
+
+        <span class="cov8" title="1">cmd.PersistentFlags().StringVarP(&amp;attr.File, "import-file", "i", "", "filename or - for STDIN")
+        cmd.PersistentFlags().StringArrayVarP(&amp;attr.Tags, "tags", "t", nil, "tags, multiple allowed")
+        if err := cmd.MarkPersistentFlagRequired("import-file"); err != nil </span><span class="cov0" title="0">{
+                panic(err)</span>
+        }
+
+        <span class="cov8" title="1">cmd.Aliases = append(cmd.Aliases, "restore")
+
+        return cmd</span>
+}
+
+func Help(conf *cfg.Config) *cobra.Command <span class="cov0" title="0">{
+        return nil
+}</span>
+func Man(conf *cfg.Config) *cobra.Command <span class="cov8" title="1">{
+        var cmd = &amp;cobra.Command{
+                Use:   "man",
+                Short: "show manual page",
+                Long:  `show manual page`,
+                RunE: func(cmd *cobra.Command, args []string) error </span><span class="cov0" title="0">{
+                        // errors at this stage do not cause the usage to be shown
+                        cmd.SilenceUsage = true
+
+                        man := exec.Command("less", "-")
+
+                        var b bytes.Buffer
+
+                        b.WriteString(manpage)
+
+                        man.Stdout = os.Stdout
+                        man.Stdin = &amp;b
+                        man.Stderr = os.Stderr
+
+                        err := man.Run()
+
+                        if err != nil </span><span class="cov0" title="0">{
+                                return fmt.Errorf("failed to execute 'less': %w", err)
+                        }</span>
+
+                        <span class="cov0" title="0">return nil</span>
+                },
+        }
+
+        <span class="cov8" title="1">return cmd</span>
+}
+
+func Serve(conf *cfg.Config) *cobra.Command <span class="cov8" title="1">{
+        var cmd = &amp;cobra.Command{
+                Use:   "serve [-l host:port]",
+                Short: "run REST API listener",
+                Long:  `run REST API listener`,
+                RunE: func(cmd *cobra.Command, args []string) error </span><span class="cov0" title="0">{
+                        // errors at this stage do not cause the usage to be shown
+                        cmd.SilenceUsage = true
+
+                        return rest.Runserver(conf, nil)
+                }</span>,
+        }
+
+        <span class="cov8" title="1">cmd.PersistentFlags().StringVarP(&amp;conf.Listen, "listen", "l", "localhost:8787", "host:port")
+
+        return cmd</span>
+}
+
+func Info(conf *cfg.Config) *cobra.Command <span class="cov8" title="1">{
+        var cmd = &amp;cobra.Command{
+                Use:   "info",
+                Short: "info",
+                Long:  `show info about database`,
+                RunE: func(cmd *cobra.Command, args []string) error </span><span class="cov0" title="0">{
+                        // errors at this stage do not cause the usage to be shown
+                        cmd.SilenceUsage = true
+
+                        info, err := conf.DB.Info()
+                        if err != nil </span><span class="cov0" title="0">{
+                                return err
+                        }</span>
+
+                        <span class="cov0" title="0">return output.Info(os.Stdout, conf, info)</span>
+                },
+        }
+
+        <span class="cov8" title="1">cmd.PersistentFlags().BoolVarP(&amp;conf.NoHumanize, "no-human", "N", false, "do not translate to human readable values")
+
+        return cmd</span>
+}
+
+func Edit(conf *cfg.Config) *cobra.Command <span class="cov8" title="1">{
+        var (
+                attr app.DbAttr
+        )
+
+        var cmd = &amp;cobra.Command{
+                Use:   "edit &lt;key&gt;",
+                Short: "Edit a key",
+                Long:  `Edit a key`,
+                RunE: func(cmd *cobra.Command, args []string) error </span><span class="cov0" title="0">{
+                        if len(args) == 0 </span><span class="cov0" title="0">{
+                                return errors.New("no key specified")
+                        }</span>
+
+                        // errors at this stage do not cause the usage to be shown
+                        <span class="cov0" title="0">cmd.SilenceUsage = true
+                        password := []byte{}
+
+                        if len(args) &gt; 0 </span><span class="cov0" title="0">{
+                                attr.Key = args[0]
+                        }</span>
+
+                        // fetch entry
+                        <span class="cov0" title="0">entry, err := conf.DB.Get(&amp;attr)
+                        if err != nil </span><span class="cov0" title="0">{
+                                return err
+                        }</span>
+
+                        <span class="cov0" title="0">if len(entry.Value) == 0 &amp;&amp; entry.Binary </span><span class="cov0" title="0">{
+                                return errors.New("key contains binary uneditable content")
+                        }</span>
+
+                        // decrypt if needed
+                        <span class="cov0" title="0">if entry.Encrypted </span><span class="cov0" title="0">{
+                                pass, err := getPassword()
+                                if err != nil </span><span class="cov0" title="0">{
+                                        return err
+                                }</span>
+                                <span class="cov0" title="0">password = pass
+
+                                clear, err := app.Decrypt(pass, []byte(entry.Value))
+                                if err != nil </span><span class="cov0" title="0">{
+                                        return err
+                                }</span>
+
+                                <span class="cov0" title="0">entry.Value = string(clear)
+                                entry.Encrypted = false</span>
+                        }
+
+                        // determine editor, vi is default
+                        <span class="cov0" title="0">editor := getEditor()
+
+                        // save file to a temp file, call the editor with it, read
+                        // it  back in and  compare the content with  the original
+                        // one
+                        newcontent, err := editContent(editor, string(entry.Value))
+                        if err != nil </span><span class="cov0" title="0">{
+                                return err
+                        }</span>
+
+                        // all is valid, fill our DB feeder
+                        <span class="cov0" title="0">newattr := app.DbAttr{
+                                Key:       attr.Key,
+                                Tags:      attr.Tags,
+                                Encrypted: attr.Encrypted,
+                                Val:       []byte(newcontent),
+                        }
+
+                        // encrypt if needed
+                        if conf.Encrypt </span><span class="cov0" title="0">{
+                                err = app.Encrypt(password, &amp;attr)
+                                if err != nil </span><span class="cov0" title="0">{
+                                        return err
+                                }</span>
+                        }
+
+                        // done
+                        <span class="cov0" title="0">return conf.DB.Set(&amp;newattr)</span>
+                },
+        }
+
+        <span class="cov8" title="1">cmd.Aliases = append(cmd.Aliases, "modify")
+        cmd.Aliases = append(cmd.Aliases, "mod")
+        cmd.Aliases = append(cmd.Aliases, "ed")
+        cmd.Aliases = append(cmd.Aliases, "vi")
+
+        return cmd</span>
+}
+
+func getEditor() string <span class="cov0" title="0">{
+        editor := "vi"
+
+        enveditor, present := os.LookupEnv("EDITOR")
+        if present </span><span class="cov0" title="0">{
+                if editor != "" </span><span class="cov0" title="0">{
+                        editor = enveditor
+                }</span>
+        }
+
+        <span class="cov0" title="0">return editor</span>
+}
+
+// taken from github.com/tlinden/rpn/ (my own program)
+func editContent(editor string, content string) (string, error) <span class="cov0" title="0">{
+        // create a temp file
+        tmp, err := os.CreateTemp("", "stack")
+        if err != nil </span><span class="cov0" title="0">{
+                return "", fmt.Errorf("failed to create templ file: %w", err)
+        }</span>
+        <span class="cov0" title="0">defer func() </span><span class="cov0" title="0">{
+                if err := os.Remove(tmp.Name()); err != nil </span><span class="cov0" title="0">{
+                        log.Fatal(err)
+                }</span>
+        }()
+
+        // put the content into a tmp file
+        <span class="cov0" title="0">_, err = tmp.WriteString(content)
+        if err != nil </span><span class="cov0" title="0">{
+                return "", fmt.Errorf("failed to write value to temp file: %w", err)
+        }</span>
+
+        // execute editor with our tmp file containing current stack
+        <span class="cov0" title="0">cmd := exec.Command(editor, tmp.Name())
+
+        cmd.Stdin = os.Stdin
+        cmd.Stdout = os.Stdout
+        cmd.Stderr = os.Stderr
+
+        err = cmd.Run()
+        if err != nil </span><span class="cov0" title="0">{
+                return "", fmt.Errorf("failed to run editor command %s: %w", editor, err)
+        }</span>
+
+        // read the file back in
+        <span class="cov0" title="0">modified, err := os.Open(tmp.Name())
+        if err != nil </span><span class="cov0" title="0">{
+                return "", fmt.Errorf("failed to open temp file: %w", err)
+        }</span>
+        <span class="cov0" title="0">defer func() </span><span class="cov0" title="0">{
+                if err := modified.Close(); err != nil </span><span class="cov0" title="0">{
+                        log.Fatal(err)
+                }</span>
+        }()
+
+        <span class="cov0" title="0">newcontent, err := io.ReadAll(modified)
+        if err != nil </span><span class="cov0" title="0">{
+                return "", fmt.Errorf("failed to read from temp file: %w", err)
+        }</span>
+
+        <span class="cov0" title="0">newcontentstr := string(newcontent)
+        if content == newcontentstr </span><span class="cov0" title="0">{
+                return "", fmt.Errorf("content not modified, aborting")
+        }</span>
+
+        <span class="cov0" title="0">return newcontentstr, nil</span>
+}
+</pre>
+		
+		<pre class="file" id="file9" style="display: none">/*
+Copyright © 2024 Thomas von Dein
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program. If not, see &lt;http://www.gnu.org/licenses/&gt;.
+*/
+package cmd
+
+import (
+        "errors"
+        "fmt"
+        "log/slog"
+        "os"
+        "path/filepath"
+        "runtime/debug"
+
+        "github.com/spf13/cobra"
+        "github.com/tlinden/anydb/app"
+        "github.com/tlinden/anydb/cfg"
+        "github.com/tlinden/yadu"
+)
+
+func completion(cmd *cobra.Command, mode string) error <span class="cov0" title="0">{
+        switch mode </span>{
+        case "bash":<span class="cov0" title="0">
+                return cmd.Root().GenBashCompletion(os.Stdout)</span>
+        case "zsh":<span class="cov0" title="0">
+                return cmd.Root().GenZshCompletion(os.Stdout)</span>
+        case "fish":<span class="cov0" title="0">
+                return cmd.Root().GenFishCompletion(os.Stdout, true)</span>
+        case "powershell":<span class="cov0" title="0">
+                return cmd.Root().GenPowerShellCompletionWithDesc(os.Stdout)</span>
+        default:<span class="cov0" title="0">
+                return errors.New("invalid shell parameter! Valid ones: bash|zsh|fish|powershell")</span>
+        }
+}
+
+func Execute() <span class="cov8" title="1">{
+        var (
+                conf           cfg.Config
+                configfile     string
+                ShowVersion    bool
+                ShowCompletion string
+        )
+
+        home, err := os.UserHomeDir()
+        if err != nil </span><span class="cov0" title="0">{
+                panic(err)</span>
+        }
+
+        <span class="cov8" title="1">SearchConfigs := []string{
+                filepath.Join(home, ".config", "anydb", "anydb.toml"),
+                filepath.Join(home, ".anydb.toml"),
+                "anydb.toml",
+        }
+
+        var rootCmd = &amp;cobra.Command{
+                Use:   "anydb &lt;command&gt; [options]",
+                Short: "anydb",
+                Long:  `A personal key value store`,
+                PersistentPreRunE: func(cmd *cobra.Command, args []string) error </span><span class="cov8" title="1">{
+
+                        var configs []string
+                        if configfile != "" </span><span class="cov0" title="0">{
+                                configs = []string{configfile}
+                        }</span> else<span class="cov8" title="1"> {
+                                configs = SearchConfigs
+                        }</span>
+
+                        <span class="cov8" title="1">if err := conf.GetConfig(configs); err != nil </span><span class="cov0" title="0">{
+                                return err
+                        }</span>
+
+                        <span class="cov8" title="1">if conf.Debug </span><span class="cov0" title="0">{
+                                buildInfo, _ := debug.ReadBuildInfo()
+                                opts := &amp;yadu.Options{
+                                        Level:     slog.LevelDebug,
+                                        AddSource: true,
+                                }
+
+                                slog.SetLogLoggerLevel(slog.LevelDebug)
+
+                                handler := yadu.NewHandler(os.Stdout, opts)
+                                debuglogger := slog.New(handler).With(
+                                        slog.Group("program_info",
+                                                slog.Int("pid", os.Getpid()),
+                                                slog.String("go_version", buildInfo.GoVersion),
+                                        ),
+                                )
+                                slog.SetDefault(debuglogger)
+
+                                slog.Debug("parsed config", "conf", conf)
+                        }</span>
+
+                        <span class="cov8" title="1">dbfile := app.GetDbFile(conf.Dbfile)
+
+                        db, err := app.New(dbfile, conf.Dbbucket, conf.Debug)
+                        if err != nil </span><span class="cov0" title="0">{
+                                return err
+                        }</span>
+
+                        <span class="cov8" title="1">conf.DB = db
+                        return nil</span>
+                },
+
+                RunE: func(cmd *cobra.Command, args []string) error <span class="cov8" title="1">{
+                        if ShowVersion </span><span class="cov8" title="1">{
+                                fmt.Printf("This is anydb version %s\n", cfg.Version)
+                                return nil
+                        }</span>
+
+                        <span class="cov8" title="1">if len(ShowCompletion) &gt; 0 </span><span class="cov0" title="0">{
+                                return completion(cmd, ShowCompletion)
+                        }</span>
+
+                        <span class="cov8" title="1">if len(args) == 0 </span><span class="cov8" title="1">{
+                                return errors.New("no command specified")
+                        }</span>
+
+                        <span class="cov0" title="0">return nil</span>
+                },
+        }
+
+        // options
+        <span class="cov8" title="1">rootCmd.PersistentFlags().BoolVarP(&amp;ShowVersion, "version", "v", false, "Print program version")
+        rootCmd.PersistentFlags().BoolVarP(&amp;conf.Debug, "debug", "d", false, "Enable debugging")
+        rootCmd.PersistentFlags().StringVarP(&amp;conf.Dbfile, "dbfile", "f",
+                "", "DB file to use (default: ~/.config/anydb/default.db)")
+        rootCmd.PersistentFlags().StringVarP(&amp;conf.Dbbucket, "bucket", "b",
+                app.BucketData, "use other bucket (default: "+app.BucketData+")")
+        rootCmd.PersistentFlags().StringVarP(&amp;configfile, "config", "c", "", "toml config file")
+
+        // CRUD
+        rootCmd.AddCommand(Set(&amp;conf))
+        rootCmd.AddCommand(List(&amp;conf))
+        rootCmd.AddCommand(Get(&amp;conf))
+        rootCmd.AddCommand(Del(&amp;conf))
+
+        // backup
+        rootCmd.AddCommand(Export(&amp;conf))
+        rootCmd.AddCommand(Import(&amp;conf))
+
+        // REST API
+        rootCmd.AddCommand(Serve(&amp;conf))
+
+        // auxiliary
+        rootCmd.AddCommand(Man(&amp;conf))
+        rootCmd.AddCommand(Info(&amp;conf))
+        rootCmd.AddCommand(Edit(&amp;conf))
+
+        err = rootCmd.Execute()
+        if err != nil </span><span class="cov8" title="1">{
+                os.Exit(1)
+        }</span>
+}
+</pre>
+		
+		<pre class="file" id="file10" style="display: none">/*
+Copyright © 2024 Thomas von Dein
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program. If not, see &lt;http://www.gnu.org/licenses/&gt;.
+*/
+package common
+
+import "os"
+
+func CleanError(file string, err error) error <span class="cov0" title="0">{
+        // remove given [backup] file and forward the given error
+        return os.Remove(file)
+}</span>
+
+func FileExists(filename string) bool <span class="cov8" title="1">{
+        info, err := os.Stat(filename)
+
+        if err != nil </span><span class="cov8" title="1">{
+                // return false on any error
+                return false
+        }</span>
+
+        <span class="cov0" title="0">return !info.IsDir()</span>
+}
+</pre>
+		
+		<pre class="file" id="file11" style="display: none">package common
+
+import (
+        "fmt"
+        "log/slog"
+)
+
+type Slogger struct {
+        *slog.Logger
+}
+
+func (l Slogger) Debug(v ...interface{})                   {<span class="cov0" title="0">}</span>
+func (l Slogger) Debugf(format string, v ...interface{})   <span class="cov0" title="0">{ l.Logger.Debug(fmt.Sprintf(format, v...)) }</span>
+func (l Slogger) Error(v ...interface{})                   {<span class="cov0" title="0">}</span>
+func (l Slogger) Errorf(format string, v ...interface{})   <span class="cov0" title="0">{ l.Logger.Error(fmt.Sprintf(format, v...)) }</span>
+func (l Slogger) Info(v ...interface{})                    {<span class="cov0" title="0">}</span>
+func (l Slogger) Infof(format string, v ...interface{})    <span class="cov0" title="0">{ l.Logger.Info(fmt.Sprintf(format, v...)) }</span>
+func (l Slogger) Warning(v ...interface{})                 {<span class="cov0" title="0">}</span>
+func (l Slogger) Warningf(format string, v ...interface{}) <span class="cov0" title="0">{ l.Logger.Warn(fmt.Sprintf(format, v...)) }</span>
+func (l Slogger) Fatal(v ...interface{})                   {<span class="cov0" title="0">}</span>
+func (l Slogger) Fatalf(format string, v ...interface{})   <span class="cov0" title="0">{ l.Logger.Error(fmt.Sprintf(format, v...)) }</span>
+func (l Slogger) Panic(v ...interface{})                   {<span class="cov0" title="0">}</span>
+func (l Slogger) Panicf(format string, v ...interface{})   <span class="cov0" title="0">{ l.Logger.Error(fmt.Sprintf(format, v...)) }</span>
+</pre>
+		
+		<pre class="file" id="file12" style="display: none">/*
+Copyright © 2024 Thomas von Dein
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program. If not, see &lt;http://www.gnu.org/licenses/&gt;.
+*/
+package main
+
+import (
+        "bufio"
+        "fmt"
+        "log/slog"
+        "os"
+        "runtime"
+
+        "github.com/inconshreveable/mousetrap"
+        "github.com/tlinden/anydb/cmd"
+)
+
+func main() <span class="cov8" title="1">{
+        const NoLogsLevel = 100
+        slog.SetLogLoggerLevel(NoLogsLevel)
+
+        Main()
+}</span>
+
+func init() <span class="cov8" title="1">{
+        // if we're running on Windows  AND if the user double clicked the
+        // exe  file from explorer, we  tell them and then  wait until any
+        // key has been hit, which  will make the cmd window disappear and
+        // thus give the user time to read it.
+        if runtime.GOOS == "windows" </span><span class="cov0" title="0">{
+                if mousetrap.StartedByExplorer() </span><span class="cov0" title="0">{
+                        fmt.Println("Do no double click anydb.exe!")
+                        fmt.Println("Please open a command shell and run it from there.")
+                        fmt.Println()
+                        fmt.Print("Press any key to quit: ")
+                        _, err := bufio.NewReader(os.Stdin).ReadString('\n')
+                        if err != nil </span><span class="cov0" title="0">{
+                                panic(err)</span>
+                        }
+                }
+        }
+}
+
+func Main() int <span class="cov8" title="1">{
+        cmd.Execute()
+        return 0
+}</span>
+
+func init() <span class="cov8" title="1">{
+        // if we're running on Windows  AND if the user double clicked the
+        // exe  file from explorer, we  tell them and then  wait until any
+        // key has been hit, which  will make the cmd window disappear and
+        // thus give the user time to read it.
+        if runtime.GOOS == "windows" </span><span class="cov0" title="0">{
+                if mousetrap.StartedByExplorer() </span><span class="cov0" title="0">{
+                        fmt.Println("Please do no double click anydb.exe!")
+                        fmt.Println("Please open a command shell and run it from there.")
+                        fmt.Println()
+                        fmt.Print("Press any key to quit: ")
+                        _, err := bufio.NewReader(os.Stdin).ReadString('\n')
+                        if err != nil </span><span class="cov0" title="0">{
+                                panic(err)</span>
+                        }
+                }
+        }
+}
+</pre>
+		
+		<pre class="file" id="file13" style="display: none">/*
+Copyright © 2024 Thomas von Dein
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program. If not, see &lt;http://www.gnu.org/licenses/&gt;.
+*/
+package output
+
+import (
+        "encoding/json"
+        "fmt"
+        "os"
+
+        "github.com/tlinden/anydb/app"
+        "github.com/tlinden/anydb/cfg"
+)
+
+func WriteJSON(attr *app.DbAttr, conf *cfg.Config, entries app.DbEntries) error <span class="cov8" title="1">{
+        jsonentries, err := json.Marshal(entries)
+        if err != nil </span><span class="cov0" title="0">{
+                return fmt.Errorf("failed to marshall json: %w", err)
+        }</span>
+
+        <span class="cov8" title="1">if attr.File == "-" </span><span class="cov8" title="1">{
+                fmt.Println(string(jsonentries))
+        }</span> else<span class="cov8" title="1"> {
+                fd, err := os.OpenFile(attr.File, os.O_RDWR|os.O_CREATE|os.O_TRUNC, 0600)
+                if err != nil </span><span class="cov0" title="0">{
+                        return fmt.Errorf("failed to open file %s for writing: %w", attr.File, err)
+                }</span>
+
+                <span class="cov8" title="1">if _, err := fd.Write(jsonentries); err != nil </span><span class="cov0" title="0">{
+                        return fmt.Errorf("failed writing to file %s: %w", attr.File, err)
+                }</span>
+
+                <span class="cov8" title="1">fmt.Printf("database contents exported to %s\n", attr.File)</span>
+        }
+
+        <span class="cov8" title="1">return nil</span>
+}
+</pre>
+		
+		<pre class="file" id="file14" style="display: none">/*
+Copyright © 2025 Thomas von Dein
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program. If not, see &lt;http://www.gnu.org/licenses/&gt;.
+*/
+package output
+
+import (
+        "bytes"
+        "encoding/json"
+        "errors"
+        "fmt"
+        "io"
+        "strconv"
+        "strings"
+        tpl "text/template"
+
+        "github.com/dustin/go-humanize"
+        "github.com/olekukonko/tablewriter"
+        "github.com/olekukonko/tablewriter/renderer"
+        "github.com/olekukonko/tablewriter/tw"
+        "github.com/tlinden/anydb/app"
+        "github.com/tlinden/anydb/cfg"
+)
+
+func List(writer io.Writer, conf *cfg.Config, entries app.DbEntries) error <span class="cov8" title="1">{
+        switch conf.Mode </span>{
+        case "wide", "", "table":<span class="cov8" title="1">
+                return ListTable(writer, conf, entries)</span>
+        case "json":<span class="cov8" title="1">
+                return ListJson(writer, conf, entries)</span>
+        case "template":<span class="cov0" title="0">
+                return ListTemplate(writer, conf, entries)</span>
+        default:<span class="cov0" title="0">
+                return errors.New("unsupported mode")</span>
+        }
+}
+
+func ListJson(writer io.Writer, conf *cfg.Config, entries app.DbEntries) error <span class="cov8" title="1">{
+        jsonentries, err := json.Marshal(entries)
+        if err != nil </span><span class="cov0" title="0">{
+                return fmt.Errorf("failed marshall json: %s", err)
+        }</span>
+
+        <span class="cov8" title="1">fmt.Println(string(jsonentries))
+        return nil</span>
+}
+
+func ListTemplate(writer io.Writer, conf *cfg.Config, entries app.DbEntries) error <span class="cov0" title="0">{
+        tmpl, err := tpl.New("list").Parse(conf.Template)
+        if err != nil </span><span class="cov0" title="0">{
+                return fmt.Errorf("failed to parse output template: %w", err)
+        }</span>
+
+        <span class="cov0" title="0">buf := bytes.Buffer{}
+
+        for _, row := range entries </span><span class="cov0" title="0">{
+                buf.Reset()
+                err = tmpl.Execute(&amp;buf, row)
+                if err != nil </span><span class="cov0" title="0">{
+                        return fmt.Errorf("failed to execute output template: %w", err)
+                }</span>
+
+                <span class="cov0" title="0">if buf.Len() &gt; 0 </span><span class="cov0" title="0">{
+                        if _, err := fmt.Fprintln(writer, buf.String()); err != nil </span><span class="cov0" title="0">{
+                                return fmt.Errorf("failed to write output: %w", err)
+                        }</span>
+                }
+        }
+
+        <span class="cov0" title="0">return nil</span>
+}
+
+func ListTable(writer io.Writer, conf *cfg.Config, entries app.DbEntries) error <span class="cov8" title="1">{
+        tableString := &amp;strings.Builder{}
+
+        styleTSV := tw.NewSymbolCustom("space").WithColumn("\t")
+
+        table := tablewriter.NewTable(tableString,
+                tablewriter.WithRenderer(
+                        renderer.NewBlueprint(tw.Rendition{
+                                Borders: tw.BorderNone,
+                                Symbols: styleTSV,
+                                Settings: tw.Settings{
+                                        Separators: tw.Separators{BetweenRows: tw.Off, BetweenColumns: tw.On},
+                                        Lines:      tw.Lines{ShowFooterLine: tw.Off, ShowHeaderLine: tw.Off},
+                                },
+                        })),
+                tablewriter.WithConfig(tablewriter.Config{
+                        Header: tw.CellConfig{
+                                Formatting: tw.CellFormatting{
+                                        AutoFormat: tw.Off,
+                                },
+                                Padding: tw.CellPadding{
+                                        Global: tw.Padding{Left: "", Right: ""},
+                                },
+                        },
+                        Row: tw.CellConfig{
+                                Formatting: tw.CellFormatting{
+                                        AutoWrap:  tw.WrapNone,
+                                        Alignment: tw.AlignLeft,
+                                },
+                                Padding: tw.CellPadding{
+                                        Global: tw.Padding{Left: "", Right: ""},
+                                },
+                        },
+                }),
+                tablewriter.WithPadding(tw.PaddingNone),
+        )
+
+        if !conf.NoHeaders </span><span class="cov8" title="1">{
+                if conf.Mode == "wide" </span><span class="cov8" title="1">{
+                        table.Header([]string{"KEY", "TAGS", "SIZE", "UPDATED", "VALUE"})
+                }</span> else<span class="cov8" title="1"> {
+                        table.Header([]string{"KEY", "VALUE"})
+                }</span>
+        }
+
+        <span class="cov8" title="1">for _, row := range entries </span><span class="cov8" title="1">{
+                if conf.Mode == "wide" </span><span class="cov8" title="1">{
+                        switch conf.NoHumanize </span>{
+                        case true:<span class="cov0" title="0">
+                                if err :=
+                                        table.Append([]string{
+                                                row.Key,
+                                                strings.Join(row.Tags, ","),
+                                                strconv.FormatUint(row.Size, 10),
+                                                row.Created.AsTime().Format("02.01.2006T03:04.05"),
+                                                row.Preview,
+                                        }); err != nil </span><span class="cov0" title="0">{
+                                        return fmt.Errorf("failed to add data to table: %w", err)
+                                }</span>
+                        default:<span class="cov8" title="1">
+                                if err := table.Append([]string{
+                                        row.Key,
+                                        strings.Join(row.Tags, ","),
+                                        humanize.Bytes(uint64(row.Size)),
+                                        humanize.Time(row.Created.AsTime()),
+                                        row.Preview,
+                                }); err != nil </span><span class="cov0" title="0">{
+                                        return fmt.Errorf("failed to add data to table: %w", err)
+                                }</span>
+                        }
+
+                } else<span class="cov8" title="1"> {
+                        if err := table.Append([]string{row.Key, row.Preview}); err != nil </span><span class="cov0" title="0">{
+                                return fmt.Errorf("failed to add data to table: %w", err)
+                        }</span>
+                }
+        }
+
+        <span class="cov8" title="1">if err := table.Render(); err != nil </span><span class="cov0" title="0">{
+                return fmt.Errorf("failed to render table: %w", err)
+        }</span>
+
+        <span class="cov8" title="1">if _, err := fmt.Fprint(writer, tableString.String()); err != nil </span><span class="cov0" title="0">{
+                return fmt.Errorf("failed to write output: %w", err)
+        }</span>
+
+        <span class="cov8" title="1">return nil</span>
+}
+</pre>
+		
+		<pre class="file" id="file15" style="display: none">/*
+Copyright © 2024 Thomas von Dein
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program. If not, see &lt;http://www.gnu.org/licenses/&gt;.
+*/
+package output
+
+import (
+        "encoding/json"
+        "fmt"
+        "io"
+        "log"
+        "os"
+        "reflect"
+
+        "github.com/dustin/go-humanize"
+        "github.com/tlinden/anydb/app"
+        "github.com/tlinden/anydb/cfg"
+        "golang.org/x/term"
+        //"github.com/alecthomas/repr"
+)
+
+func Print(writer io.Writer, conf *cfg.Config, attr *app.DbAttr, entry *app.DbEntry) error <span class="cov8" title="1">{
+        if attr.File != "" </span><span class="cov8" title="1">{
+                return WriteFile(writer, conf, attr, entry)
+        }</span>
+
+        <span class="cov8" title="1">isatty := term.IsTerminal(int(os.Stdout.Fd()))
+
+        switch conf.Mode </span>{
+        case "simple", "":<span class="cov8" title="1">
+                if entry.Binary </span><span class="cov0" title="0">{
+                        if isatty </span><span class="cov0" title="0">{
+                                fmt.Println("binary data omitted")
+                        }</span> else<span class="cov0" title="0"> {
+                                if _, err := os.Stdout.WriteString(entry.Value); err != nil </span><span class="cov0" title="0">{
+                                        return err
+                                }</span>
+                        }
+                } else<span class="cov8" title="1"> {
+                        fmt.Print(string(entry.Value))
+                        if entry.Value[entry.Size-1] != '\n' </span><span class="cov8" title="1">{
+                                // always add a terminal newline
+                                fmt.Println()
+                        }</span>
+                }
+        case "json":<span class="cov8" title="1">
+                jsonentry, err := json.Marshal(entry)
+                if err != nil </span><span class="cov0" title="0">{
+                        return fmt.Errorf("failed to marshall json: %s", err)
+                }</span>
+
+                <span class="cov8" title="1">fmt.Println(string(jsonentry))</span>
+        case "wide":<span class="cov0" title="0">
+                return ListTable(writer, conf, app.DbEntries{entry})</span>
+        case "template":<span class="cov0" title="0">
+                return ListTemplate(writer, conf, app.DbEntries{entry})</span>
+        }
+
+        <span class="cov8" title="1">return nil</span>
+}
+
+func WriteFile(writer io.Writer, conf *cfg.Config, attr *app.DbAttr, entry *app.DbEntry) error <span class="cov8" title="1">{
+        var fileHandle *os.File
+        var err error
+
+        if attr.File == "-" </span><span class="cov0" title="0">{
+                fileHandle = os.Stdout
+        }</span> else<span class="cov8" title="1"> {
+                fd, err := os.OpenFile(attr.File, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0755)
+                if err != nil </span><span class="cov0" title="0">{
+                        return fmt.Errorf("failed to open file %s for writing: %w", attr.File, err)
+                }</span>
+                <span class="cov8" title="1">defer func() </span><span class="cov8" title="1">{
+                        if err := fd.Close(); err != nil </span><span class="cov0" title="0">{
+                                log.Fatal(err)
+                        }</span>
+                }()
+
+                <span class="cov8" title="1">fileHandle = fd</span>
+        }
+
+        // actually write file content
+        <span class="cov8" title="1">_, err = fileHandle.WriteString(entry.Value)
+
+        if !entry.Binary </span><span class="cov8" title="1">{
+                if entry.Value[entry.Size-1] != '\n' </span><span class="cov8" title="1">{
+                        // always add a terminal newline
+                        _, err = fileHandle.Write([]byte{'\n'})
+                }</span>
+        }
+
+        <span class="cov8" title="1">if err != nil </span><span class="cov0" title="0">{
+                return fmt.Errorf("failed to write to file %s: %w", attr.File, err)
+        }</span>
+
+        <span class="cov8" title="1">return nil</span>
+}
+
+func Info(writer io.Writer, conf *cfg.Config, info *app.DbInfo) error <span class="cov0" title="0">{
+        if _, err := fmt.Fprintf(writer, "Database: %s\n", info.Path); err != nil </span><span class="cov0" title="0">{
+                return fmt.Errorf("failed to write output: %w", err)
+        }</span>
+
+        <span class="cov0" title="0">for _, bucket := range info.Buckets </span><span class="cov0" title="0">{
+                if conf.NoHumanize </span><span class="cov0" title="0">{
+                        if _, err := fmt.Fprintf(
+                                writer,
+                                "%19s: %s\n%19s: %d\n%19s: %d\n%19s: %t\n",
+                                "Bucket", bucket.Name,
+                                "Size", bucket.Size,
+                                "Keys", bucket.Keys,
+                                "Encrypted", conf.Encrypt); err != nil </span><span class="cov0" title="0">{
+                                return fmt.Errorf("failed to write output: %w", err)
+                        }</span>
+                } else<span class="cov0" title="0"> {
+                        if _, err := fmt.Fprintf(
+                                writer,
+                                "%19s: %s\n%19s: %s\n%19s: %d\n",
+                                "Bucket", bucket.Name,
+                                "Size", humanize.Bytes(uint64(bucket.Size)),
+                                "Keys", bucket.Keys); err != nil </span><span class="cov0" title="0">{
+                                return fmt.Errorf("failed to write output: %w", err)
+                        }</span>
+                }
+
+                <span class="cov0" title="0">if conf.Debug </span><span class="cov0" title="0">{
+                        val := reflect.ValueOf(&amp;bucket.Stats).Elem()
+                        for i := 0; i &lt; val.NumField(); i++ </span><span class="cov0" title="0">{
+                                if _, err := fmt.Fprintf(writer, "%19s: %v\n", val.Type().Field(i).Name, val.Field(i)); err != nil </span><span class="cov0" title="0">{
+                                        return fmt.Errorf("failed to write output: %w", err)
+                                }</span>
+                        }
+                }
+
+                <span class="cov0" title="0">if _, err := fmt.Fprintln(writer); err != nil </span><span class="cov0" title="0">{
+                        return fmt.Errorf("failed to write output: %w", err)
+                }</span>
+        }
+
+        <span class="cov0" title="0">return nil</span>
+}
+</pre>
+		
+		<pre class="file" id="file16" style="display: none">/*
+Copyright © 2024 Thomas von Dein
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program. If not, see &lt;http://www.gnu.org/licenses/&gt;.
+*/
+package rest
+
+import (
+        //"github.com/alecthomas/repr"
+
+        "github.com/gofiber/fiber/v2"
+        "github.com/tlinden/anydb/app"
+        "github.com/tlinden/anydb/cfg"
+)
+
+type SetContext struct {
+        Query string `json:"query" form:"query"`
+}
+
+type ListResponse struct {
+        Success bool
+        Code    int
+        Entries app.DbEntries
+}
+
+type SingleResponse struct {
+        Success bool
+        Code    int
+        Entry   *app.DbEntry
+}
+
+func RestList(c *fiber.Ctx, conf *cfg.Config) error <span class="cov0" title="0">{
+        attr := new(app.DbAttr)
+
+        if len(c.Body()) &gt; 0 </span><span class="cov0" title="0">{
+                if err := c.BodyParser(attr); err != nil </span><span class="cov0" title="0">{
+                        return c.Status(fiber.StatusUnprocessableEntity).JSON(fiber.Map{
+                                "errors": err.Error(),
+                        })
+
+                }</span>
+        }
+
+        // get list
+        <span class="cov0" title="0">entries, err := conf.DB.List(attr, attr.Fulltext)
+        if err != nil </span><span class="cov0" title="0">{
+                return JsonStatus(c, fiber.StatusForbidden,
+                        "Unable to list keys: "+err.Error())
+        }</span>
+
+        <span class="cov0" title="0">return c.Status(fiber.StatusOK).JSON(
+                ListResponse{
+                        Success: true,
+                        Code:    fiber.StatusOK,
+                        Entries: entries,
+                },
+        )</span>
+}
+
+func RestGet(c *fiber.Ctx, conf *cfg.Config) error <span class="cov0" title="0">{
+        if c.Params("key") == "" </span><span class="cov0" title="0">{
+                return JsonStatus(c, fiber.StatusForbidden,
+                        "key not provided")
+        }</span>
+
+        // get list
+        <span class="cov0" title="0">entry, err := conf.DB.Get(&amp;app.DbAttr{Key: c.Params("key")})
+        if err != nil </span><span class="cov0" title="0">{
+                return JsonStatus(c, fiber.StatusForbidden,
+                        "Unable to get key: "+err.Error())
+        }</span>
+        <span class="cov0" title="0">if entry.Key == "" </span><span class="cov0" title="0">{
+                return JsonStatus(c, fiber.StatusForbidden,
+                        "Key does not exist")
+        }</span>
+
+        <span class="cov0" title="0">return c.Status(fiber.StatusOK).JSON(
+                SingleResponse{
+                        Success: true,
+                        Code:    fiber.StatusOK,
+                        Entry:   entry,
+                },
+        )</span>
+}
+
+func RestDelete(c *fiber.Ctx, conf *cfg.Config) error <span class="cov0" title="0">{
+        if c.Params("key") == "" </span><span class="cov0" title="0">{
+                return JsonStatus(c, fiber.StatusForbidden,
+                        "key not provided")
+        }</span>
+
+        // get list
+        <span class="cov0" title="0">err := conf.DB.Del(&amp;app.DbAttr{Key: c.Params("key")})
+        if err != nil </span><span class="cov0" title="0">{
+                return JsonStatus(c, fiber.StatusForbidden,
+                        "Unable to delete key: "+err.Error())
+        }</span>
+
+        <span class="cov0" title="0">return c.Status(fiber.StatusOK).JSON(
+                Result{
+                        Success: true,
+                        Code:    fiber.StatusOK,
+                        Message: "key deleted",
+                },
+        )</span>
+}
+
+func RestSet(c *fiber.Ctx, conf *cfg.Config) error <span class="cov0" title="0">{
+        attr := new(app.DbAttr)
+        if err := c.BodyParser(attr); err != nil </span><span class="cov0" title="0">{
+                return c.Status(fiber.StatusUnprocessableEntity).JSON(fiber.Map{
+                        "errors": err.Error(),
+                })
+
+        }</span>
+
+        <span class="cov0" title="0">err := conf.DB.Set(attr)
+        if err != nil </span><span class="cov0" title="0">{
+                return JsonStatus(c, fiber.StatusForbidden,
+                        "Unable to set key: "+err.Error())
+        }</span>
+
+        <span class="cov0" title="0">return c.Status(fiber.StatusOK).JSON(
+                Result{
+                        Success: true,
+                        Code:    fiber.StatusOK,
+                },
+        )</span>
+}
+</pre>
+		
+		<pre class="file" id="file17" style="display: none">/*
+Copyright © 2024 Thomas von Dein
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program. If not, see &lt;http://www.gnu.org/licenses/&gt;.
+*/
+package rest
+
+import (
+        "github.com/gofiber/fiber/v2"
+        "github.com/gofiber/fiber/v2/middleware/compress"
+        "github.com/gofiber/fiber/v2/middleware/cors"
+        "github.com/gofiber/fiber/v2/middleware/logger"
+        "github.com/tlinden/anydb/cfg"
+)
+
+// used to return to the api client
+type Result struct {
+        Success bool   `json:"success"`
+        Message string `json:"message"`
+        Code    int    `json:"code"`
+}
+
+func Runserver(conf *cfg.Config, args []string) error <span class="cov0" title="0">{
+        // setup api server
+        router := SetupServer(conf)
+
+        // public rest api routes
+        api := router.Group("/anydb/v1")
+        </span><span class="cov0" title="0">{
+                api.Get("/", func(c *fiber.Ctx) error </span><span class="cov0" title="0">{
+                        return RestList(c, conf)
+                }</span>)
+
+                <span class="cov0" title="0">api.Post("/", func(c *fiber.Ctx) error </span><span class="cov0" title="0">{
+                        // same thing as above but allows to supply parameters, see app.Dbattr{}
+                        return RestList(c, conf)
+                }</span>)
+
+                <span class="cov0" title="0">api.Get("/:key", func(c *fiber.Ctx) error </span><span class="cov0" title="0">{
+                        return RestGet(c, conf)
+                }</span>)
+
+                <span class="cov0" title="0">api.Delete("/:key", func(c *fiber.Ctx) error </span><span class="cov0" title="0">{
+                        return RestDelete(c, conf)
+                }</span>)
+
+                <span class="cov0" title="0">api.Put("/", func(c *fiber.Ctx) error </span><span class="cov0" title="0">{
+                        return RestSet(c, conf)
+                }</span>)
+        }
+
+        // public routes
+        <span class="cov0" title="0">{
+                router.Get("/", func(c *fiber.Ctx) error </span><span class="cov0" title="0">{
+                        return c.Send([]byte("Use the REST API"))
+                }</span>)
+        }
+
+        <span class="cov0" title="0">return router.Listen(conf.Listen)</span>
+}
+
+func SetupServer(conf *cfg.Config) *fiber.App <span class="cov0" title="0">{
+        // disable colors
+        fiber.DefaultColors = fiber.Colors{}
+
+        router := fiber.New(fiber.Config{
+                CaseSensitive: true,
+                StrictRouting: true,
+                Immutable:     true,
+                ServerHeader:  "anydb serve",
+                AppName:       "anydb",
+        })
+
+        router.Use(logger.New(logger.Config{
+                Format:        "${pid} ${ip}:${port} ${status} - ${method} ${path}\n",
+                DisableColors: true,
+        }))
+
+        router.Use(cors.New(cors.Config{
+                AllowMethods:  "GET,PUT,POST,DELETE",
+                ExposeHeaders: "Content-Type,Accept",
+        }))
+
+        router.Use(compress.New(compress.Config{
+                Level: compress.LevelBestSpeed,
+        }))
+
+        return router
+}</span>
+
+/*
+Wrapper to respond with proper json status, message and code,
+shall be prepared and called by the handlers directly.
+*/
+func JsonStatus(c *fiber.Ctx, code int, msg string) error <span class="cov0" title="0">{
+        success := code == fiber.StatusOK
+
+        return c.Status(code).JSON(Result{
+                Code:    code,
+                Message: msg,
+                Success: success,
+        })
+}</span>
+</pre>
+		
+		</div>
+	</body>
+	<script>
+	(function() {
+		var files = document.getElementById('files');
+		var visible;
+		files.addEventListener('change', onChange, false);
+		function select(part) {
+			if (visible)
+				visible.style.display = 'none';
+			visible = document.getElementById(part);
+			if (!visible)
+				return;
+			files.value = part;
+			visible.style.display = 'block';
+			location.hash = part;
+		}
+		function onChange() {
+			select(files.value);
+			window.scrollTo(0, 0);
+		}
+		if (location.hash != "") {
+			select(location.hash.substr(1));
+		}
+		if (!visible) {
+			select("file0");
+		}
+	})();
+	</script>
+</html>
